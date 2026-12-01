@@ -1,66 +1,62 @@
 import 'package:flutter/material.dart';
 
-import 'dart:math';
-
 import 'package:app_frontend/service/vehicle_service.dart';
 import 'package:app_frontend/model/vehicle.dart';
 import 'package:app_frontend/service/equipment_service.dart';
 import 'package:app_frontend/model/equipment.dart';
 
 class MyAppState extends ChangeNotifier {
-  // User
+  // User state
   bool _isLoggedIn = false;
   bool _isEmployee = false;
   String _username = "";
 
-  // Vehicles
+  // Services
   final VehicleService _vehicleService = VehicleService();
-  List<Vehicle> _vehicles = [];
-  Vehicle? _selectedVehicle;
-
-  // Equipments
   final EquipmentService _equipmentService = EquipmentService();
+
+  // Vehicle list state
+  List<Vehicle> _vehicles = [];
+  bool _isLoadingVehicles = false;
+  String? _vehiclesError;
+
+  // Single selected vehicle state
+  Vehicle? _selectedVehicle;
+  bool _isLoadingSelectedVehicle = false;
+  String? _selectedVehicleError;
+
+  // Equipments & filter state
   List<Equipment> _equipments = [];
+  bool _isLoadingEquipments = false;
+  String? _equipmentsError;
   final List<int> _selectedEquipmentIds = [];
 
-  // Demo
-  final cars = ["Audi", "BMW", "Volvo", "Mercedes"];
-  String car = "Audi";
+  // --- Getters ---
 
-  // Getter
-  bool get isLoggedIn {
-    return _isLoggedIn;
-  }
+  bool get isLoggedIn => _isLoggedIn;
+  bool get isEmployee => _isEmployee;
+  String get username => _username;
 
-  bool get isEmployee {
-    return _isEmployee;
-  }
+  List<Vehicle> get vehicles => List.unmodifiable(_vehicles);
+  bool get isLoadingVehicles => _isLoadingVehicles;
+  String? get vehiclesError => _vehiclesError;
 
-  String get username {
-    return _username;
-  }
+  Vehicle? get selectedVehicle => _selectedVehicle;
+  bool get isLoadingSelectedVehicle => _isLoadingSelectedVehicle;
+  String? get selectedVehicleError => _selectedVehicleError;
 
-  List<Vehicle> get vehicles {
-    return List.unmodifiable(_vehicles);
-  }
+  List<Equipment> get equipments => List.unmodifiable(_equipments);
+  bool get isLoadingEquipments => _isLoadingEquipments;
+  String? get equipmentsError => _equipmentsError;
+  List<int> get selectedEquipmentIds =>
+      List.unmodifiable(_selectedEquipmentIds);
 
-  Vehicle? get selectedVehicle {
-    return _selectedVehicle;
-  }
+  // --- User Methods ---
 
-  List<Equipment> get equipments {
-    return List.unmodifiable(_equipments);
-  }
-
-  List<int> get selectedEquipmentIds {
-    return List.unmodifiable(_selectedEquipmentIds);
-  }
-
-  // Methods
-  // User
   void login(String user) {
-    if (user.trim().isNotEmpty) {
-      _username = user.trim();
+    final trimmedUser = user.trim();
+    if (trimmedUser.isNotEmpty) {
+      _username = trimmedUser;
       _isLoggedIn = true;
       notifyListeners();
     }
@@ -68,41 +64,71 @@ class MyAppState extends ChangeNotifier {
 
   void logout() {
     _isLoggedIn = false;
+    _isEmployee = false;
     _username = "";
+
+    _selectedVehicle = null;
+    _selectedVehicleError = null;
+    _isLoadingSelectedVehicle = false;
+
+    _vehiclesError = null;
+    _equipmentsError = null;
+    _selectedEquipmentIds.clear();
+
     notifyListeners();
   }
 
-  // Vehicles
+  // --- Vehicle Methods ---
+
   Future<void> loadVehicles() async {
+    _isLoadingVehicles = true;
+    _vehiclesError = null;
+    notifyListeners();
+
     try {
       _vehicles = await _vehicleService.fetchVehicles(
         equipmentIds: _selectedEquipmentIds,
       );
     } catch (e) {
-      debugPrint(e.toString());
+      _vehiclesError = e.toString();
+      debugPrint("Error loading vehicles: $e");
     } finally {
+      _isLoadingVehicles = false;
       notifyListeners();
     }
   }
 
   Future<void> loadVehicleByVin(String vin) async {
+    _selectedVehicle = null; // vorheriges entfernen
+    _selectedVehicleError = null;
+    _isLoadingSelectedVehicle = true;
+    notifyListeners();
+
     try {
       _selectedVehicle = await _vehicleService.fetchVehicleByVin(vin);
     } catch (e) {
-      debugPrint(e.toString());
-      _selectedVehicle = null;
+      _selectedVehicleError = e.toString();
+      debugPrint("Error loading vehicle $vin: $e");
     } finally {
+      _isLoadingSelectedVehicle = false;
       notifyListeners();
     }
   }
 
-  // Equipments
+  // --- Equipment & Filter Methods ---
+
   Future<void> loadEquipments() async {
+    _isLoadingEquipments = true;
+    _equipmentsError = null;
+    notifyListeners();
+
     try {
       _equipments = await _equipmentService.fetchEquipments();
     } catch (e) {
-      debugPrint(e.toString());
+      _equipmentsError = e.toString();
+      debugPrint("Error loading equipments: $e");
     } finally {
+      _isLoadingEquipments = false;
       notifyListeners();
     }
   }
@@ -114,12 +140,5 @@ class MyAppState extends ChangeNotifier {
       _selectedEquipmentIds.add(equipmentId);
     }
     loadVehicles();
-  }
-
-
-  // Demo
-  void assignCar() {
-    car = cars[Random().nextInt(cars.length)];
-    notifyListeners();
   }
 }

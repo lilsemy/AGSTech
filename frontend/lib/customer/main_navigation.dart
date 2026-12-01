@@ -7,8 +7,9 @@ import 'package:app_frontend/customer/vehicles_page.dart';
 import 'package:app_frontend/customer/bookings_page.dart';
 import 'package:app_frontend/customer/settings_page.dart';
 
-import 'package:app_frontend/app_themes.dart';
+import 'package:app_frontend/styles/app_themes.dart';
 
+// deprecated, might delete
 class MainNavigation extends StatefulWidget {
   @override
   State<MainNavigation> createState() => _MainNavigationState();

@@ -1,15 +1,17 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
-import 'package:app_frontend/service/vehicle_service.dart';
+import 'package:app_frontend/config/api_config.dart';
+import 'package:app_frontend/model/equipment.dart';
 import 'package:app_frontend/model/vehicle.dart';
 import 'package:app_frontend/service/equipment_service.dart';
-import 'package:app_frontend/model/equipment.dart';
+import 'package:app_frontend/service/vehicle_service.dart';
+import 'package:flutter/material.dart';
 
 class MyAppState extends ChangeNotifier {
   // User state
   bool _isLoggedIn = false;
   bool _isEmployee = false;
-  String _username = "";
+  String _username = '';
 
   // Services
   final VehicleService _vehicleService = VehicleService();
@@ -65,7 +67,7 @@ class MyAppState extends ChangeNotifier {
   void logout() {
     _isLoggedIn = false;
     _isEmployee = false;
-    _username = "";
+    _username = '';
 
     _selectedVehicle = null;
     _selectedVehicleError = null;
@@ -86,12 +88,15 @@ class MyAppState extends ChangeNotifier {
     notifyListeners();
 
     try {
+      debugPrint('Fetching vehicles from: ${ApiConfig.vehiclesUrl}');
       _vehicles = await _vehicleService.fetchVehicles(
         equipmentIds: _selectedEquipmentIds,
       );
-    } catch (e) {
+      debugPrint('Loaded ${_vehicles.length} vehicles');
+    } catch (e, stackTrace) {
       _vehiclesError = e.toString();
-      debugPrint("Error loading vehicles: $e");
+      debugPrint('Error loading vehicles: $e');
+      debugPrint('StackTrace: $stackTrace');
     } finally {
       _isLoadingVehicles = false;
       notifyListeners();
@@ -108,7 +113,7 @@ class MyAppState extends ChangeNotifier {
       _selectedVehicle = await _vehicleService.fetchVehicleByVin(vin);
     } catch (e) {
       _selectedVehicleError = e.toString();
-      debugPrint("Error loading vehicle $vin: $e");
+      debugPrint('Error loading vehicle $vin: $e');
     } finally {
       _isLoadingSelectedVehicle = false;
       notifyListeners();
@@ -126,7 +131,7 @@ class MyAppState extends ChangeNotifier {
       _equipments = await _equipmentService.fetchEquipments();
     } catch (e) {
       _equipmentsError = e.toString();
-      debugPrint("Error loading equipments: $e");
+      debugPrint('Error loading equipments: $e');
     } finally {
       _isLoadingEquipments = false;
       notifyListeners();
@@ -139,6 +144,6 @@ class MyAppState extends ChangeNotifier {
     } else {
       _selectedEquipmentIds.add(equipmentId);
     }
-    loadVehicles();
+    unawaited(loadVehicles());
   }
 }

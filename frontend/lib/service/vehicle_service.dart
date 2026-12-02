@@ -1,17 +1,15 @@
-import 'package:http/http.dart' as http;
-
 import 'dart:convert';
 
+import 'package:app_frontend/config/api_config.dart';
 import 'package:app_frontend/model/vehicle.dart';
+import 'package:http/http.dart' as http;
 
 class VehicleService {
-  static const String apiUrl = "http://localhost:8080/api/vehicles";
-
-Future<List<Vehicle>> fetchVehicles({List<int>? equipmentIds}) async {
-    String url = apiUrl;
+  Future<List<Vehicle>> fetchVehicles({List<int>? equipmentIds}) async {
+    String url = ApiConfig.vehiclesUrl;
     //Check, ob equipments ausgewählt wurden -> Wenn ja, umbau der URL, sodass die equipment IDs mitgegeben werden
     if (equipmentIds != null && equipmentIds.isNotEmpty) {
-      url = "$apiUrl?equipments=${equipmentIds.join(',')}";
+      url = "${ApiConfig.vehiclesUrl}?equipments=${equipmentIds.join(',')}";
     }
 
     final response = await http.get(Uri.parse(url));
@@ -20,7 +18,7 @@ Future<List<Vehicle>> fetchVehicles({List<int>? equipmentIds}) async {
         response.body,
       ); // turn String into List with arbitrary Dart objects
 
-      List<Vehicle> vehicles = [];
+      final List<Vehicle> vehicles = [];
 
       for (var element in data) {
         vehicles.add(Vehicle.fromJson(element));
@@ -28,25 +26,25 @@ Future<List<Vehicle>> fetchVehicles({List<int>? equipmentIds}) async {
       return vehicles;
     }
     throw Exception(
-      "Fahrzeuge konnten nicht geladen werden. Status: ${response.statusCode}",
+      'Fahrzeuge konnten nicht geladen werden. Status: ${response.statusCode}',
     );
   }
 
   Future<Vehicle> fetchVehicleByVin(String vin) async {
-    final response = await http.get(Uri.parse("$apiUrl/$vin"));
+    final response = await http.get(Uri.parse('${ApiConfig.vehiclesUrl}/$vin'));
 
     if (response.statusCode == 200) {
       final Map<String, dynamic> data = jsonDecode(response.body);
 
-      Vehicle vehicle = Vehicle.fromJson(data);
+      final Vehicle vehicle = Vehicle.fromJson(data);
       return vehicle;
     } else if (response.statusCode == 404) {
       throw Exception(
-        "Fahrzeug ${vin} wurde nicht gefunden. Status: ${response.statusCode}",
+        'Fahrzeug $vin wurde nicht gefunden. Status: ${response.statusCode}',
       );
     } else {
       throw Exception(
-        "Fahrzeug ${vin} konnte nicht geladen werden. Status: ${response.statusCode}",
+        'Fahrzeug $vin konnte nicht geladen werden. Status: ${response.statusCode}',
       );
     }
   }

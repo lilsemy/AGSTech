@@ -1,19 +1,17 @@
-import 'package:app_frontend/config/api_config.dart';
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:http/http.dart' as http;
-
 import 'dart:convert';
 
 import 'package:app_frontend/app_state.dart';
+import 'package:app_frontend/config/api_config.dart';
 import 'package:app_frontend/routes.dart';
-
+import 'package:app_frontend/styles/app_snackbar.dart';
 import 'package:app_frontend/styles/app_themes.dart';
 import 'package:app_frontend/styles/space_widgets.dart';
-import 'package:app_frontend/styles/app_snackbar.dart';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 
 class RegistrationPage extends StatefulWidget {
-  RegistrationPage({super.key});
+  const RegistrationPage({super.key});
 
   @override
   State<RegistrationPage> createState() => _RegistrationPageState();
@@ -38,7 +36,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
   final _cityController = TextEditingController();
   final _countryController = TextEditingController();
 
-  String result = "";
+  String result = '';
 
   String? _licenseClass;
 
@@ -162,7 +160,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
 
         AppSnackbar.show(
           context,
-          message: "Registrierung erfolgreich!",
+          message: 'Registrierung erfolgreich!',
           type: SnackBarType.info,
         );
         debugPrint('HTTP Status: ${response.statusCode}');
@@ -175,20 +173,20 @@ class _RegistrationPageState extends State<RegistrationPage> {
         AppSnackbar.show(
           context,
           message:
-              "Error / Backend rejected registration (${response.statusCode}): ${response.body}",
+              'Fehler während Registrierung (${response.statusCode}): ${response.body}',
           type: SnackBarType.error,
         );
-        debugPrint("HTTP Status: ${response.statusCode}");
-        debugPrint("Response: ${response.body}");
+        debugPrint('HTTP Status: ${response.statusCode}');
+        debugPrint('Response: ${response.body}');
       }
     } catch (e) {
       setState(() {
-        result = "Error during registration: $e";
+        result = 'Error during registration: $e';
       });
 
       AppSnackbar.show(
         context,
-        message: "Error during registration",
+        message: 'Fehler während Registrierung',
         type: SnackBarType.error,
       );
     }
@@ -254,22 +252,22 @@ class _RegistrationPageState extends State<RegistrationPage> {
         final text = (value == null ? '' : value.trim());
 
         if (text.isEmpty) {
-          return "Bitte $label eingeben";
+          return 'Bitte $label eingeben';
         }
 
         if (controller == _emailController && !validateEmail(text)) {
-          return "Bitte eine gültige E-Mail-Adresse eingeben";
+          return 'Bitte eine gültige E-Mail-Adresse eingeben';
         }
 
         if (controller == _postalCodeController && text.length != 5) {
-          return "Bitte eine gültige Postleitzahl eingeben";
+          return 'Bitte eine gültige Postleitzahl eingeben';
         }
 
         if (controller == _dateOfBirthController ||
             controller == _licenseExpiryDateController) {
           final isoDate = formatGermanDateToIso(text);
           if (isoDate == null) {
-            return "Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben";
+            return 'Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben';
           }
         }
 
@@ -279,8 +277,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
   }
 
   bool validateEmail(String email) {
-    RegExp emailPattern = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-    bool isValidEmail = emailPattern.hasMatch(email);
+    final RegExp emailPattern = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    final bool isValidEmail = emailPattern.hasMatch(email);
     return isValidEmail;
   }
 
@@ -290,12 +288,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(70),
+            padding: const EdgeInsets.all(70),
             child: Form(
               key: _formKey,
               autovalidateMode: AutovalidateMode.onUnfocus,
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: 400),
+                constraints: const BoxConstraints(maxWidth: 400),
                 child: Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
@@ -320,7 +318,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                         onPressed: () {
                           Navigator.pushNamed(context, Routes.login);
                         },
-                        child: Text('Schon registriert? Hier einloggen.'),
+                        child: const Text('Schon registriert? Hier einloggen.'),
                       ),
 
                       SpaceWidgets.medium,
@@ -495,7 +493,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
 
                       ElevatedButton(
                         onPressed: register,
-                        child: Text('Registrieren'),
+                        child: const Text('Registrieren'),
                       ),
                     ],
                   ),

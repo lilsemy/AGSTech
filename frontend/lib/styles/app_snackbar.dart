@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:app_frontend/styles/app_themes.dart';
+import 'package:flutter/material.dart';
 
 enum SnackBarType { error, warning, info }
 
@@ -20,7 +20,7 @@ class AppSnackbar {
         backgroundColor: colors[type],
         content: Text(
           message,
-          style: TextStyle(color: AppColors.white, fontSize: 14),
+          style: const TextStyle(color: AppColors.white, fontSize: 14),
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

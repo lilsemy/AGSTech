@@ -1,16 +1,14 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:http/http.dart' as http;
-
 import 'package:app_frontend/app_state.dart';
-import 'package:app_frontend/routes.dart';
 import 'package:app_frontend/config/api_config.dart';
-
+import 'package:app_frontend/routes.dart';
+import 'package:app_frontend/styles/app_snackbar.dart';
 import 'package:app_frontend/styles/app_themes.dart';
 import 'package:app_frontend/styles/space_widgets.dart';
-import 'package:app_frontend/styles/app_snackbar.dart';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -25,7 +23,7 @@ class _LoginPageState extends State<LoginPage> {
 
   bool obscurePassword = true;
 
-  String result = "";
+  String result = '';
 
   @override
   void dispose() {
@@ -46,12 +44,19 @@ class _LoginPageState extends State<LoginPage> {
 
     if (email.isNotEmpty && password.isNotEmpty) {
       context.read<MyAppState>().login(email);
+
+      AppSnackbar.show(
+        context,
+        message: 'Erfolgreich eingeloggt!',
+        type: SnackBarType.info,
+      );
+
       Navigator.of(context)
           .pushNamedAndRemoveUntil(Routes.home, (route) => false);
     } else {
       AppSnackbar.show(
         context,
-        message: "Ungültige E-Mail-Adresse oder Passwort.",
+        message: 'Ungültige E-Mail-Adresse oder Passwort.',
         type: SnackBarType.error,
       );
     }
@@ -64,7 +69,7 @@ class _LoginPageState extends State<LoginPage> {
     if (email.isEmpty || password.isEmpty) {
       AppSnackbar.show(
         context,
-        message: "Bitte E-Mail-Adresse und Passwort eingeben.",
+        message: 'Bitte E-Mail-Adresse und Passwort eingeben.',
         type: SnackBarType.error,
       );
       return;
@@ -74,37 +79,44 @@ class _LoginPageState extends State<LoginPage> {
       final response = await http.post(
         Uri.parse(ApiConfig.loginUrl),
         headers: <String, String>{
-          "Content-Type": "application/json; charset=UTF-8",
+          'Content-Type': 'application/json; charset=UTF-8',
         },
         body: jsonEncode(<String, dynamic>{
-          "email": email,
-          "password": password,
+          'email': email,
+          'password': password,
         }),
       );
 
-      debugPrint("HTTP Status: ${response.statusCode}");
-      debugPrint("Response: ${response.body}");
+      debugPrint('HTTP Status: ${response.statusCode}');
+      debugPrint('Response: ${response.body}');
 
       if (!mounted) return;
 
       if (response.statusCode == 200) {
         context.read<MyAppState>().login(email);
+
+        AppSnackbar.show(
+          context,
+          message: 'Erfolgreich eingeloggt!',
+          type: SnackBarType.info,
+        );
+
         Navigator.of(context)
             .pushNamedAndRemoveUntil(Routes.home, (route) => false);
       } else {
         AppSnackbar.show(
           context,
-          message: "Ungültige E-Mail-Adresse oder Passwort.",
+          message: 'Ungültige E-Mail-Adresse oder Passwort.',
           type: SnackBarType.error,
         );
       }
     } catch (e) {
-      debugPrint("Login error: $e");
+      debugPrint('Login error: $e');
       if (!mounted) return;
 
       AppSnackbar.show(
         context,
-        message: "Login error",
+        message: 'Login error',
         type: SnackBarType.error,
       );
     }
@@ -160,7 +172,7 @@ class _LoginPageState extends State<LoginPage> {
                     TextField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: InputDecoration(
+                      decoration: const InputDecoration(
                         labelText: 'E-Mail',
                         hintText: 'E-Mail-Adresse eingeben',
                         prefixIcon: Icon(Icons.email_outlined),
@@ -175,7 +187,7 @@ class _LoginPageState extends State<LoginPage> {
                       decoration: InputDecoration(
                         labelText: 'Passwort',
                         hintText: 'Passwort eingeben',
-                        prefixIcon: Icon(Icons.lock_outline),
+                        prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
                           icon: Icon(
                             obscurePassword
@@ -193,7 +205,7 @@ class _LoginPageState extends State<LoginPage> {
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: loginPlaceholder,
-                        child: Text('Login'),
+                        child: const Text('Login'),
                       ),
                     ),
 

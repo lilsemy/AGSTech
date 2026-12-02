@@ -1,23 +1,32 @@
+import 'package:app_frontend/app_state.dart';
+import 'package:app_frontend/routes.dart';
+import 'package:app_frontend/styles/app_snackbar.dart';
+import 'package:app_frontend/widgets/app_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:app_frontend/app_state.dart';
-
 class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
+  void _logout(BuildContext context) {
+    context.read<MyAppState>().logout();
+    AppSnackbar.show(context, message: 'Abgemeldet', type: SnackBarType.info);
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(Routes.login, (route) => false);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      // scrollable
-      children: [
-        Text("Profile", style: Theme.of(context).textTheme.headlineLarge),
-        ElevatedButton.icon(
+    return AppScaffold(
+      body: Center(
+        child: ElevatedButton.icon(
           onPressed: () {
-            context.read<MyAppState>().logout();
+            _logout(context);
           },
-          icon: Icon(Icons.logout),
-          label: Text("logout"),
+          icon: const Icon(Icons.logout),
+          label: const Text('Abmelden'),
         ),
-      ],
+      ),
     );
   }
 }

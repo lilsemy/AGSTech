@@ -1,3 +1,5 @@
+import 'package:app_frontend/model/json_parsers.dart';
+
 class Vehicle {
   final String vin;
   final String licensePlate;
@@ -15,7 +17,7 @@ class Vehicle {
   final int? power;
   final String transmission;
   final String driveType;
-  final DateTime inspectionExpiryDate;
+  final DateTime? inspectionExpiryDate;
   final int? locationId;
 
   Vehicle({
@@ -35,30 +37,30 @@ class Vehicle {
     this.power,
     required this.transmission,
     required this.driveType,
-    required this.inspectionExpiryDate,
+    this.inspectionExpiryDate,
     this.locationId,
   });
 
   factory Vehicle.fromJson(Map<String, dynamic> json) {
     return Vehicle(
-      vin: json['vin'],
-      licensePlate: json['licensePlate'],
-      mileage: json['mileage'],
-      brand: json['brand'],
-      model: json['model'],
-      vehicleClass: json['vehicleClass'],
-      fuelType: json['fuelType'],
-      seats: json['seats'],
-      trunkCapacity: json['trunkCapacity'],
-      imageUrl: json['imageUrl'],
-      status: json['status'],
-      dailyPrice: (json['dailyPrice'] as num).toDouble(),
-      color: json['color'],
-      power: json['power'],
-      transmission: json['transmission'],
-      driveType: json['driveType'],
-      inspectionExpiryDate: DateTime.parse(json['inspectionExpiryDate']),
-      locationId: json['locationId'],
+      vin: parseString(json, 'vin'),
+      licensePlate: parseString(json, 'licensePlate'),
+      mileage: parseInt(json, 'mileage'),
+      brand: parseString(json, 'brand'),
+      model: parseString(json, 'model'),
+      vehicleClass: parseString(json, 'vehicleClass'),
+      fuelType: parseString(json, 'fuelType'),
+      seats: parseInt(json, 'seats'),
+      trunkCapacity: parseNullableInt(json, 'trunkCapacity'),
+      imageUrl: parseNullableString(json, 'imageUrl'),
+      status: parseNullableString(json, 'status'),
+      dailyPrice: parseDouble(json, 'dailyPrice'),
+      color: parseNullableString(json, 'color'),
+      power: parseNullableInt(json, 'power'),
+      transmission: parseString(json, 'transmission'),
+      driveType: parseString(json, 'driveType'),
+      inspectionExpiryDate: parseNullableDate(json, 'inspectionExpiryDate'),
+      locationId: parseNullableInt(json, 'locationId'),
     );
   }
 }

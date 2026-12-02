@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 /// Definitions of all custom color values used throughout the application
 class AppColors {
   // Shared brand colors
-  static const Color navy = Color(0xFF354B65);
+  // static const Color navy = Color(0xFF354B65);
+  static const Color navy = Color.fromARGB(255, 15, 33, 56);
   static const Color anthracite = Color(0xFF292E36);
   static const Color white = Color(0xFFFFFFFF);
 
@@ -19,6 +20,7 @@ class AppColors {
 
   // Special accents
   static const Color burgundy = Color(0xFFA64D5D);
+  static const Color red = Color.fromARGB(255, 180, 27, 55);
   static const Color copper = Color(0xFFA77D65);
 
   // Additional neutral colors
@@ -49,7 +51,7 @@ class AppTheme {
         surface: backgroundColor,
         onPrimary: AppColors.white,
         onSurface: textColor,
-        error: AppColors.burgundy,
+        error: AppColors.red,
       ),
 
       // AppBar
@@ -140,8 +142,8 @@ class AppTheme {
   /// General areas (Login, Onboarding, etc.)
   static final ThemeData general = build(
     primaryColor: AppColors.navy,
-    accentColor: AppColors.sand,
-    backgroundColor: AppColors.white,
+    accentColor: AppColors.white,
+    backgroundColor: AppColors.cream,
     textColor: AppColors.anthracite,
   );
 

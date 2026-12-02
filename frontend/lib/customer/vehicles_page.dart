@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'dart:async';
 
 import 'package:app_frontend/app_state.dart';
-import 'package:app_frontend/customer/vehicle_details.dart';
+import 'package:app_frontend/routes.dart';
+import 'package:app_frontend/widgets/app_scaffold.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class VehiclesPage extends StatefulWidget {
   const VehiclesPage({super.key});
@@ -15,44 +17,41 @@ class _VehiclesPageState extends State<VehiclesPage> {
   @override
   void initState() {
     super.initState();
-
-    context.read<MyAppState>().loadEquipments();
-    context.read<MyAppState>().loadVehicles();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(context.read<MyAppState>().loadEquipments());
+      unawaited(context.read<MyAppState>().loadVehicles());
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<MyAppState>();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          "Fahrzeuge",
-          style: Theme.of(context).textTheme.headlineLarge,
-        ),
-      ),
+    return AppScaffold(
       body: Column(
         children: [
           //ExpansionTile ist perfekt zum späteren hinzufügen von Preis, Standort etc.
           ExpansionTile(
             leading: const Icon(Icons.filter_list),
-            title: const Text("Filter"),
+            title: const Text('Filter'),
             subtitle: Text(
               appState.selectedEquipmentIds.isEmpty
-                  ? "Keine Filter aktiv"
-                  : "${appState.selectedEquipmentIds.length} ausgewählt",
+                  ? 'Keine Filter aktiv'
+                  : '${appState.selectedEquipmentIds.length} ausgewählt',
             ),
             childrenPadding: const EdgeInsets.all(12.0),
             children: [
               if (appState.equipments.isEmpty)
-                const Text("Keine Equipments geladen")
+                const Text('Keine Equipments geladen')
               else
                 Wrap(
                   spacing: 8.0,
                   runSpacing: 4.0,
                   children: appState.equipments.map((eq) {
-                    final isSelected = appState.selectedEquipmentIds
-                        .contains(eq.equipmentId);
+                    final isSelected = appState.selectedEquipmentIds.contains(
+                      eq.equipmentId,
+                    );
                     return FilterChip(
                       label: Text(eq.name),
                       selected: isSelected,
@@ -73,15 +72,15 @@ class _VehiclesPageState extends State<VehiclesPage> {
                 final imageUrl = vehicle.imageUrl;
 
                 return ListTile(
-                  title: Text("${vehicle.brand} ${vehicle.model}"),
+                  title: Text('${vehicle.brand} ${vehicle.model}'),
                   subtitle: Text(vehicle.licensePlate),
                   trailing: (imageUrl == null)
-                      ? Icon(Icons.image)
+                      ? const Icon(Icons.image)
                       : Image.network(imageUrl),
                   minTileHeight: 100,
                   onTap: () => Navigator.pushNamed(
                     context,
-                    VehicleDetails.routeName,
+                    Routes.vehicleDetails,
                     arguments: vehicle.vin,
                   ),
                 );

@@ -1,15 +1,16 @@
+import 'package:app_frontend/app_state.dart';
+import 'package:app_frontend/customer/bookings_page.dart';
+import 'package:app_frontend/customer/home_page.dart';
+import 'package:app_frontend/customer/settings_page.dart';
+import 'package:app_frontend/customer/vehicles_page.dart';
+import 'package:app_frontend/styles/app_themes.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:app_frontend/app_state.dart';
-import 'package:app_frontend/customer/home_page.dart';
-import 'package:app_frontend/customer/vehicles_page.dart';
-import 'package:app_frontend/customer/bookings_page.dart';
-import 'package:app_frontend/customer/settings_page.dart';
-
-import 'package:app_frontend/app_themes.dart';
-
+// deprecated, might delete
 class MainNavigation extends StatefulWidget {
+  const MainNavigation({super.key});
+
   @override
   State<MainNavigation> createState() => _MainNavigationState();
 }
@@ -20,10 +21,10 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   Widget build(BuildContext context) {
     final List<Widget> pages = [
-      HomePage(),
-      VehiclesPage(),
-      BookingsPage(),
-      SettingsPage(),
+      const HomePage(),
+      const VehiclesPage(),
+      const BookingsPage(),
+      const SettingsPage(),
     ];
 
     return Scaffold(
@@ -92,7 +93,7 @@ class _MainNavigationState extends State<MainNavigation> {
                               });
                             },
                             child: Image.asset(
-                              "assets/images/logo.png",
+                              'assets/images/logo.png',
                               width: 100,
                             ),
                           ),

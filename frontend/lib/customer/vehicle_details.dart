@@ -1,13 +1,14 @@
+import 'dart:async';
+
+import 'package:app_frontend/app_state.dart';
+import 'package:app_frontend/widgets/app_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:app_frontend/app_state.dart';
-
 class VehicleDetails extends StatefulWidget {
-  static const routeName = '/vehicle-details';
   final String vin;
 
-  VehicleDetails({super.key, required this.vin});
+  const VehicleDetails({super.key, required this.vin});
 
   @override
   State<VehicleDetails> createState() => _VehicleDetailsState();
@@ -18,7 +19,10 @@ class _VehicleDetailsState extends State<VehicleDetails> {
   void initState() {
     super.initState();
 
-    context.read<MyAppState>().loadVehicleByVin(widget.vin);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(context.read<MyAppState>().loadVehicleByVin(widget.vin));
+    });
   }
 
   @override
@@ -27,42 +31,37 @@ class _VehicleDetailsState extends State<VehicleDetails> {
     final vehicle = appState.selectedVehicle;
 
     if (vehicle == null) {
-      return Scaffold(
+      return const AppScaffold(
         body: Center(child: Column(children: [CircularProgressIndicator()])),
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          "${vehicle.brand} ${vehicle.model}",
-          style: Theme.of(context).textTheme.headlineLarge,
-        ),
-      ),
+    return AppScaffold(
       body: Center(
         child: SingleChildScrollView(
           child: Column(
             children: [
+              Text('${vehicle.brand} ${vehicle.model}'),
               vehicle.imageUrl == null
-                  ? Icon(Icons.image)
+                  ? const Icon(Icons.image)
                   : Image.network(vehicle.imageUrl!),
-              Text("VIN: ${vehicle.vin}"),
-              Text("License plate: ${vehicle.licensePlate}"),
-              Text("Mileage: ${vehicle.mileage}"),
-              Text("Brand: ${vehicle.brand}"),
-              Text("Vehicle Class: ${vehicle.vehicleClass}"),
-              Text("Fuel type: ${vehicle.fuelType}"),
-              Text("Seats: ${vehicle.seats}"),
-              Text("Trunk capacity: ${vehicle.trunkCapacity}"),
-              Text("VIN: ${vehicle.imageUrl}"),
-              Text("Status: ${vehicle.status}"),
-              Text("Daily price: ${vehicle.dailyPrice}"),
-              Text("Color: ${vehicle.color}"),
-              Text("Power: ${vehicle.power}"),
-              Text("Transmission: ${vehicle.transmission}"),
-              Text("Drive type: ${vehicle.driveType}"),
-              Text("Inspection expiry date: ${vehicle.inspectionExpiryDate}"),
-              Text("Location: ${vehicle.locationId}"),
+              Text('VIN: ${vehicle.vin}'),
+              Text('License plate: ${vehicle.licensePlate}'),
+              Text('Mileage: ${vehicle.mileage}'),
+              Text('Brand: ${vehicle.brand}'),
+              Text('Vehicle Class: ${vehicle.vehicleClass}'),
+              Text('Fuel type: ${vehicle.fuelType}'),
+              Text('Seats: ${vehicle.seats}'),
+              Text('Trunk capacity: ${vehicle.trunkCapacity}'),
+              Text('URL: ${vehicle.imageUrl}'),
+              Text('Status: ${vehicle.status}'),
+              Text('Daily price: ${vehicle.dailyPrice}'),
+              Text('Color: ${vehicle.color}'),
+              Text('Power: ${vehicle.power}'),
+              Text('Transmission: ${vehicle.transmission}'),
+              Text('Drive type: ${vehicle.driveType}'),
+              Text('Inspection expiry date: ${vehicle.inspectionExpiryDate}'),
+              Text('Location: ${vehicle.locationId}'),
             ],
           ),
         ),

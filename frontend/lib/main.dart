@@ -9,9 +9,11 @@ import 'package:app_frontend/customer/vehicles_page.dart';
 import 'package:app_frontend/routes.dart';
 import 'package:app_frontend/styles/app_themes.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  debugPaintSizeEnabled = false;
   runApp(const MyApp());
 }
 

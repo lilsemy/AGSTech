@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:app_frontend/app_state.dart';
+import 'package:app_frontend/styles/app_snackbar.dart';
+import 'package:app_frontend/styles/space_widgets.dart';
 import 'package:app_frontend/widgets/app_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -25,11 +27,169 @@ class _VehicleDetailsState extends State<VehicleDetails> {
     });
   }
 
+  Widget _titleBar(BuildContext context, dynamic vehicle) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            '${vehicle.brand} ${vehicle.model}',
+            style: Theme.of(context).textTheme.headlineLarge,
+          ),
+          SpaceWidgets.large,
+          vehicle.imageUrl == null
+              ? const Icon(Icons.image)
+              : Image.network(vehicle.imageUrl!, height: 300),
+        ],
+      ),
+    );
+  }
+
+  Widget _highLevelSpecs(BuildContext context, dynamic vehicle) {
+    final specs = <({IconData icon, String value})>[
+      (icon: Icons.person, value: '${vehicle.seats}'),
+      (icon: Icons.luggage, value: '${vehicle.trunkCapacity}'),
+      (icon: Icons.settings, value: '${vehicle.transmission}'),
+      (icon: Icons.two_wheeler, value: '${vehicle.driveType}'),
+      (icon: Icons.speed, value: '${vehicle.power}'),
+      (icon: Icons.local_gas_station, value: '${vehicle.fuelType}'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Text(
+            'Fahrzeugdaten auf einen Blick',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          SpaceWidgets.medium,
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 120,
+              mainAxisExtent: 64,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+            ),
+            itemCount: specs.length,
+            itemBuilder: (BuildContext context, int index) {
+              final spec = specs[index];
+              return Card(
+                color: Theme.of(context).primaryColor,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(5),
+                  leading: Icon(spec.icon),
+                  title: Text(
+                    spec.value.toLowerCase(),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  iconColor: Theme.of(context).scaffoldBackgroundColor,
+                  textColor: Theme.of(context).scaffoldBackgroundColor,
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _furtherEquipment(BuildContext context, dynamic vehicle) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Text(
+            'Weitere Ausstattungsmerkmale',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          Text('Fahrzeugklasse: ${vehicle.vehicleClass}'),
+        ],
+      ),
+    );
+  }
+
+  Widget _bookingBox(BuildContext context, dynamic vehicle) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            Text(
+              '${vehicle.brand} ${vehicle.model} buchen',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            SpaceWidgets.medium,
+            Text(vehicle.status.toString().toLowerCase()),
+            SpaceWidgets.medium,
+            Text('Basispreis pro Tag: €${vehicle.dailyPrice}'),
+            SpaceWidgets.medium,
+            FilledButton(
+              onPressed: () {
+                bookVehicle(context, vehicle);
+              },
+              child: const Text('Buchen'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTwoColumnLayout(BuildContext context, dynamic vehicle) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Center(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _titleBar(context, vehicle),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    children: [
+                      _highLevelSpecs(context, vehicle),
+                      _furtherEquipment(context, vehicle),
+                    ],
+                  ),
+                ),
+                Expanded(child: _bookingBox(context, vehicle)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSingleColumnLayout(BuildContext context, dynamic vehicle) {
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          _titleBar(context, vehicle),
+          _highLevelSpecs(context, vehicle),
+          _furtherEquipment(context, vehicle),
+          _bookingBox(context, vehicle),
+        ],
+      ),
+    );
+  }
+
+  void bookVehicle(BuildContext context, dynamic vehicle) {
+    AppSnackbar.show(
+      context,
+      message: 'Auto erfolgreich gebucht',
+      type: SnackBarType.info,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<MyAppState>();
     final vehicle = appState.selectedVehicle;
-
     if (vehicle == null) {
       return const AppScaffold(
         body: Center(child: Column(children: [CircularProgressIndicator()])),
@@ -37,34 +197,14 @@ class _VehicleDetailsState extends State<VehicleDetails> {
     }
 
     return AppScaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              Text('${vehicle.brand} ${vehicle.model}'),
-              vehicle.imageUrl == null
-                  ? const Icon(Icons.image)
-                  : Image.network(vehicle.imageUrl!),
-              Text('VIN: ${vehicle.vin}'),
-              Text('License plate: ${vehicle.licensePlate}'),
-              Text('Mileage: ${vehicle.mileage}'),
-              Text('Brand: ${vehicle.brand}'),
-              Text('Vehicle Class: ${vehicle.vehicleClass}'),
-              Text('Fuel type: ${vehicle.fuelType}'),
-              Text('Seats: ${vehicle.seats}'),
-              Text('Trunk capacity: ${vehicle.trunkCapacity}'),
-              Text('URL: ${vehicle.imageUrl}'),
-              Text('Status: ${vehicle.status}'),
-              Text('Daily price: ${vehicle.dailyPrice}'),
-              Text('Color: ${vehicle.color}'),
-              Text('Power: ${vehicle.power}'),
-              Text('Transmission: ${vehicle.transmission}'),
-              Text('Drive type: ${vehicle.driveType}'),
-              Text('Inspection expiry date: ${vehicle.inspectionExpiryDate}'),
-              Text('Location: ${vehicle.locationId}'),
-            ],
-          ),
-        ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth > 600) {
+            return _buildTwoColumnLayout(context, vehicle);
+          } else {
+            return _buildSingleColumnLayout(context, vehicle);
+          }
+        },
       ),
     );
   }

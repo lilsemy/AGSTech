@@ -54,3 +54,6 @@ frontend/.widget_preview/
 
 # ----- JAVA --------
 application-local.properties
+
+# ----- Claude --------
+CLAUDE.local.md

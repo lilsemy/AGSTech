@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:app_frontend/app_state.dart';
-import 'package:app_frontend/routes.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:app_frontend/styles/app_snackbar.dart';
+import 'package:app_frontend/styles/space_widgets.dart';
+import 'package:app_frontend/widgets/app_scaffold.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 
 class VehiclesPage extends StatefulWidget {
   const VehiclesPage({super.key});

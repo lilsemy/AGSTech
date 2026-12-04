@@ -78,6 +78,13 @@ class MyAppState extends ChangeNotifier {
     }
   }
 
+  /// Creates a new customer account at the backend. Does not log in –
+  /// call [login] afterwards. Throws [AuthException] on 400, e.g. when
+  /// the email is already in use.
+  Future<void> register(Map<String, dynamic> data) async {
+    await _authService.register(data);
+  }
+
   void _setUser(CurrentUser user) {
     _currentUser = user;
     _username = user.firstName;

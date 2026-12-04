@@ -32,7 +32,7 @@ class MyAppState extends ChangeNotifier {
   bool _isLoadingEquipments = false;
   String? _equipmentsError;
   final List<int> _selectedEquipmentIds = [];
-  double? _maxPrice; // NEW
+  double? _maxPrice;
 
 // --- Getters ---
 
@@ -50,6 +50,9 @@ class MyAppState extends ChangeNotifier {
       _vehicles.where((v) => v.dailyPrice <= _maxPrice!),
     );
   }
+
+  bool get isLoadingVehicles => _isLoadingVehicles;
+  String? get vehiclesError => _vehiclesError;
 
   double? get maxPrice => _maxPrice;
 
@@ -96,6 +99,7 @@ class MyAppState extends ChangeNotifier {
     _vehiclesError = null;
     _equipmentsError = null;
     _selectedEquipmentIds.clear();
+    _maxPrice = null;
 
     notifyListeners();
   }
@@ -165,7 +169,6 @@ class MyAppState extends ChangeNotifier {
       _selectedEquipmentIds.add(equipmentId);
     }
     unawaited(loadVehicles());
-    loadVehicles();
   }
 
   void setMaxPrice(double value) {

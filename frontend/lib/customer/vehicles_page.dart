@@ -1,8 +1,7 @@
 import 'dart:async';
 
 import 'package:app_frontend/app_state.dart';
-import 'package:app_frontend/styles/app_snackbar.dart';
-import 'package:app_frontend/styles/space_widgets.dart';
+import 'package:app_frontend/routes.dart';
 import 'package:app_frontend/widgets/app_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -33,13 +32,7 @@ class _VehiclesPageState extends State<VehiclesPage> {
     final sliderValue = (appState.maxPrice ?? maxLimit).clamp(0.0, maxLimit);
     final hasActiveFilters =
         appState.selectedEquipmentIds.isNotEmpty || appState.maxPrice != null;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Fahrzeuge',
-          style: Theme.of(context).textTheme.headlineLarge,
-        ),
-      ),
+    return AppScaffold(
       body: Column(
         children: [
           //ExpansionTile ist perfekt zum späteren hinzufügen von Preis, Standort etc.

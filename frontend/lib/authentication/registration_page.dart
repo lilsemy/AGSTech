@@ -156,7 +156,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
       if (!mounted) return;
 
       if (response.statusCode == 201) {
-        context.read<MyAppState>().login(_emailController.text.trim());
+        // TODO(step 3): move into MyAppState.register() with proper errors.
+        await context.read<MyAppState>().login(
+          _emailController.text.trim(),
+          _passwordController.text,
+        );
+        if (!mounted) return;
 
         AppSnackbar.show(
           context,

@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:app_frontend/config/api_config.dart';
+import 'package:app_frontend/model/current_user.dart';
 import 'package:app_frontend/model/equipment.dart';
 import 'package:app_frontend/model/vehicle.dart';
+import 'package:app_frontend/service/auth_service.dart';
 import 'package:app_frontend/service/equipment_service.dart';
+import 'package:app_frontend/service/token_storage.dart';
 import 'package:app_frontend/service/vehicle_service.dart';
 import 'package:flutter/material.dart';
 
@@ -12,8 +15,11 @@ class MyAppState extends ChangeNotifier {
   bool _isLoggedIn = false;
   bool _isEmployee = false;
   String _username = '';
+  CurrentUser? _currentUser;
 
   // Services
+  final AuthService _authService = AuthService();
+  final TokenStorage _tokenStorage = TokenStorage();
   final VehicleService _vehicleService = VehicleService();
   final EquipmentService _equipmentService = EquipmentService();
 
@@ -38,6 +44,7 @@ class MyAppState extends ChangeNotifier {
   bool get isLoggedIn => _isLoggedIn;
   bool get isEmployee => _isEmployee;
   String get username => _username;
+  CurrentUser? get currentUser => _currentUser;
 
   List<Vehicle> get vehicles => List.unmodifiable(_vehicles);
   bool get isLoadingVehicles => _isLoadingVehicles;
@@ -55,19 +62,34 @@ class MyAppState extends ChangeNotifier {
 
   // --- User Methods ---
 
-  void login(String user) {
-    final trimmedUser = user.trim();
-    if (trimmedUser.isNotEmpty) {
-      _username = trimmedUser;
-      _isLoggedIn = true;
-      notifyListeners();
+  /// Logs in at the backend, stores the token securely and loads the
+  /// user via /api/me. Throws [AuthException] if the backend rejects it,
+  /// or another exception if the server is not reachable.
+  Future<void> login(String email, String password) async {
+    final token = await _authService.login(email.trim(), password);
+    await _tokenStorage.saveToken(token);
+
+    try {
+      _setUser(await _authService.fetchMe(token));
+    } catch (_) {
+      // Logged in, but /me failed: don't keep a half-working session.
+      await _tokenStorage.deleteToken();
+      rethrow;
     }
+  }
+
+  void _setUser(CurrentUser user) {
+    _currentUser = user;
+    _username = user.firstName;
+    _isLoggedIn = true;
+    notifyListeners();
   }
 
   void logout() {
     _isLoggedIn = false;
     _isEmployee = false;
     _username = '';
+    _currentUser = null;
 
     _selectedVehicle = null;
     _selectedVehicleError = null;

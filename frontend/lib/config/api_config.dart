@@ -3,6 +3,8 @@ class ApiConfig {
 
   static const String loginUrl = '$baseUrl/auth/login';
   static const String registerUrl = '$baseUrl/auth/register';
+  static const String logoutUrl = '$baseUrl/auth/logout';
+  static const String meUrl = '$baseUrl/me';
   static const String vehiclesUrl = '$baseUrl/vehicles';
   static const String equipmentsUrl = '$baseUrl/equipments';
 }

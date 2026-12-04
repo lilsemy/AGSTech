@@ -1,13 +1,10 @@
-import 'dart:convert';
-
 import 'package:app_frontend/app_state.dart';
-import 'package:app_frontend/config/api_config.dart';
 import 'package:app_frontend/routes.dart';
+import 'package:app_frontend/service/auth_service.dart';
 import 'package:app_frontend/styles/app_snackbar.dart';
 import 'package:app_frontend/styles/app_themes.dart';
 import 'package:app_frontend/styles/space_widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 class LoginPage extends StatefulWidget {
@@ -22,8 +19,7 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
 
   bool obscurePassword = true;
-
-  String result = '';
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -36,30 +32,6 @@ class _LoginPageState extends State<LoginPage> {
     setState(() {
       obscurePassword = !obscurePassword;
     });
-  }
-
-  void loginPlaceholder() {
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
-
-    if (email.isNotEmpty && password.isNotEmpty) {
-      context.read<MyAppState>().login(email);
-
-      AppSnackbar.show(
-        context,
-        message: 'Erfolgreich eingeloggt!',
-        type: SnackBarType.info,
-      );
-
-      Navigator.of(context)
-          .pushNamedAndRemoveUntil(Routes.home, (route) => false);
-    } else {
-      AppSnackbar.show(
-        context,
-        message: 'Ungültige E-Mail-Adresse oder Passwort.',
-        type: SnackBarType.error,
-      );
-    }
   }
 
   Future<void> login() async {
@@ -75,51 +47,39 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
+    setState(() => _isLoading = true);
+
+    String? errorMessage;
     try {
-      final response = await http.post(
-        Uri.parse(ApiConfig.loginUrl),
-        headers: <String, String>{
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode(<String, dynamic>{
-          'email': email,
-          'password': password,
-        }),
-      );
-
-      debugPrint('HTTP Status: ${response.statusCode}');
-      debugPrint('Response: ${response.body}');
-
-      if (!mounted) return;
-
-      if (response.statusCode == 200) {
-        context.read<MyAppState>().login(email);
-
-        AppSnackbar.show(
-          context,
-          message: 'Erfolgreich eingeloggt!',
-          type: SnackBarType.info,
-        );
-
-        Navigator.of(context)
-            .pushNamedAndRemoveUntil(Routes.home, (route) => false);
-      } else {
-        AppSnackbar.show(
-          context,
-          message: 'Ungültige E-Mail-Adresse oder Passwort.',
-          type: SnackBarType.error,
-        );
-      }
+      await context.read<MyAppState>().login(email, password);
+    } on AuthException catch (e) {
+      errorMessage = e.isInvalidCredentials
+          ? 'Ungültige E-Mail-Adresse oder Passwort.'
+          : 'Anmeldung fehlgeschlagen (Fehler ${e.statusCode}).';
     } catch (e) {
-      debugPrint('Login error: $e');
-      if (!mounted) return;
+      debugPrint('Login request failed: ${e.runtimeType}');
+      errorMessage = 'Server nicht erreichbar. Bitte später erneut versuchen.';
+    }
 
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (errorMessage != null) {
       AppSnackbar.show(
         context,
-        message: 'Login error',
+        message: errorMessage,
         type: SnackBarType.error,
       );
+      return;
     }
+
+    AppSnackbar.show(
+      context,
+      message: 'Erfolgreich eingeloggt!',
+      type: SnackBarType.info,
+    );
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(Routes.home, (route) => false);
   }
 
   @override
@@ -204,8 +164,16 @@ class _LoginPageState extends State<LoginPage> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: loginPlaceholder,
-                        child: const Text('Login'),
+                        onPressed: _isLoading ? null : login,
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('Login'),
                       ),
                     ),
 

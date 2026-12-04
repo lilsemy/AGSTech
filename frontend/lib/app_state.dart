@@ -32,16 +32,36 @@ class MyAppState extends ChangeNotifier {
   bool _isLoadingEquipments = false;
   String? _equipmentsError;
   final List<int> _selectedEquipmentIds = [];
+  double? _maxPrice; // NEW
 
-  // --- Getters ---
+// --- Getters ---
 
   bool get isLoggedIn => _isLoggedIn;
   bool get isEmployee => _isEmployee;
   String get username => _username;
 
-  List<Vehicle> get vehicles => List.unmodifiable(_vehicles);
-  bool get isLoadingVehicles => _isLoadingVehicles;
-  String? get vehiclesError => _vehiclesError;
+  //Getter, um Autos, die in _vehicles gespeichert sind zu bekommen (z.B. aus vehicle_page)
+  //Neu: Wenn maxPrice (selected vom User) null ist, dann werden alle weitergegeben und sonst nur die, die >= dailyPrices haben
+  List<Vehicle> get vehicles {
+    if (_maxPrice == null) {
+      return List.unmodifiable(_vehicles);
+    }
+    return List.unmodifiable(
+      _vehicles.where((v) => v.dailyPrice <= _maxPrice!),
+    );
+  }
+
+  double? get maxPrice => _maxPrice;
+
+  //Es wird durch alle Vehicles gestept und der höchste dailyPrice gesucht, der dann entsprechend als max-Value bei der Filterung verfügbar ist
+  double get maxVehiclePrice {
+    if (_vehicles.isEmpty) return 200.0;
+    final max = _vehicles
+        .map((v) => v.dailyPrice)
+        .reduce((a, b) => a > b ? a : b)
+        .ceilToDouble();
+    return max > 0 ? max : 200.0;
+  }
 
   Vehicle? get selectedVehicle => _selectedVehicle;
   bool get isLoadingSelectedVehicle => _isLoadingSelectedVehicle;
@@ -145,5 +165,22 @@ class MyAppState extends ChangeNotifier {
       _selectedEquipmentIds.add(equipmentId);
     }
     unawaited(loadVehicles());
+    loadVehicles();
   }
+
+  void setMaxPrice(double value) {
+    _maxPrice = value >= maxVehiclePrice ? null : value;
+    notifyListeners();
+  }
+
+  void resetFilters() {
+    _maxPrice = null;
+    if (_selectedEquipmentIds.isNotEmpty) {
+      _selectedEquipmentIds.clear();
+      loadVehicles();
+    } else {
+      notifyListeners();
+    }
+  }
+
 }

@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:app_frontend/app_state.dart';
 import 'package:app_frontend/routes.dart';
-import 'package:app_frontend/widgets/app_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class VehiclesPage extends StatefulWidget {
@@ -27,8 +26,17 @@ class _VehiclesPageState extends State<VehiclesPage> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<MyAppState>();
-
-    return AppScaffold(
+    final maxLimit = appState.maxVehiclePrice;
+    final sliderValue = (appState.maxPrice ?? maxLimit).clamp(0.0, maxLimit);
+    final hasActiveFilters =
+        appState.selectedEquipmentIds.isNotEmpty || appState.maxPrice != null;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          'Fahrzeuge',
+          style: Theme.of(context).textTheme.headlineLarge,
+        ),
+      ),
       body: Column(
         children: [
           //ExpansionTile ist perfekt zum späteren hinzufügen von Preis, Standort etc.
@@ -36,9 +44,14 @@ class _VehiclesPageState extends State<VehiclesPage> {
             leading: const Icon(Icons.filter_list),
             title: const Text('Filter'),
             subtitle: Text(
-              appState.selectedEquipmentIds.isEmpty
+              !hasActiveFilters
                   ? 'Keine Filter aktiv'
-                  : '${appState.selectedEquipmentIds.length} ausgewählt',
+                  : [
+                      if (appState.selectedEquipmentIds.isNotEmpty)
+                        '${appState.selectedEquipmentIds.length} ausgewählt',
+                      if (appState.maxPrice != null)
+                        'bis ${appState.maxPrice!.round()} €/Tag',
+                    ].join(' • '),
             ),
             childrenPadding: const EdgeInsets.all(12.0),
             children: [
@@ -61,6 +74,34 @@ class _VehiclesPageState extends State<VehiclesPage> {
                   }).toList(),
                 ),
               // Platz für zukünftige Filter (z. B. Preis, Standort)
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Max. Tagespreis'),
+                  Text(
+                    appState.maxPrice == null
+                        ? 'Alle (bis ${maxLimit.round()} €)'
+                        : 'bis ${appState.maxPrice!.round()} €/Tag',
+                  ),
+                ],
+              ),
+              Slider(
+                min: 0,
+                max: maxLimit,
+                value: sliderValue,
+                divisions: (maxLimit / 5).round().clamp(1, 100),
+                label: '${sliderValue.round()} €',
+                onChanged: (value) => appState.setMaxPrice(value),
+              ),
+              if (hasActiveFilters)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: appState.resetFilters,
+                    child: const Text('Filter zurücksetzen'),
+                  ),
+                ),
             ],
           ),
           //Expanded checkt, wie viel Platz es noch hat, wenn das ExpansionTile auf- bzw. zugeklappt ist
@@ -73,7 +114,7 @@ class _VehiclesPageState extends State<VehiclesPage> {
 
                 return ListTile(
                   title: Text('${vehicle.brand} ${vehicle.model}'),
-                  subtitle: Text(vehicle.licensePlate),
+                  subtitle: Text('${vehicle.licensePlate} • ${vehicle.dailyPrice.toStringAsFixed(2)} €/Tag'),
                   trailing: (imageUrl == null)
                       ? const Icon(Icons.image)
                       : Image.network(imageUrl),

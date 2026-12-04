@@ -27,21 +27,84 @@ class MyAppState extends ChangeNotifier {
   bool _isLoadingSelectedVehicle = false;
   String? _selectedVehicleError;
 
-  // Equipments & filter state
+  // Equipments & filter states
   List<Equipment> _equipments = [];
   bool _isLoadingEquipments = false;
   String? _equipmentsError;
   final List<int> _selectedEquipmentIds = [];
+  double? _maxPrice;
+  final Set<String> _selectedTransmissions = {};
+  final Set<String> _selectedFuelTypes = {};
+  final Set<String> _selectedVehicleClasses = {};
 
-  // --- Getters ---
+// --- Getters ---
 
   bool get isLoggedIn => _isLoggedIn;
   bool get isEmployee => _isEmployee;
   String get username => _username;
 
-  List<Vehicle> get vehicles => List.unmodifiable(_vehicles);
+  /// Vehicle Getter: Selected alle Vehicle, die folgende Bedingungen erfüllen
+  /// Sind jeweilige Filter ausgewählt? Erfüllen die Autos diese?
+  /// If not: False -> Auto nicht in Liste laden
+  List<Vehicle> get vehicles {
+    return List.unmodifiable(
+      _vehicles.where((v) {
+        if (_maxPrice != null && v.dailyPrice > _maxPrice!) return false;
+        if (_selectedTransmissions.isNotEmpty &&
+            !_selectedTransmissions.contains(v.transmission)) {
+          return false;
+        }
+        if (_selectedFuelTypes.isNotEmpty &&
+            !_selectedFuelTypes.contains(v.fuelType)) {
+          return false;
+        }
+        if (_selectedVehicleClasses.isNotEmpty &&
+            !_selectedVehicleClasses.contains(v.vehicleClass)) {
+          return false;
+        }
+        return true;
+      }),
+    );
+  }
+
   bool get isLoadingVehicles => _isLoadingVehicles;
   String? get vehiclesError => _vehiclesError;
+
+  double? get maxPrice => _maxPrice;
+  Set<String> get selectedTransmissions =>
+      Set.unmodifiable(_selectedTransmissions);
+  Set<String> get selectedFuelTypes => Set.unmodifiable(_selectedFuelTypes);
+  Set<String> get selectedVehicleClasses =>
+      Set.unmodifiable(_selectedVehicleClasses);
+
+  List<String> get availableTransmissions =>
+      _distinctSorted((v) => v.transmission);
+  List<String> get availableFuelTypes => _distinctSorted((v) => v.fuelType);
+  List<String> get availableVehicleClasses =>
+      _distinctSorted((v) => v.vehicleClass);
+
+
+  ///Geht durch alle Vehicles und erstellt eine Liste nach übergebenen Attribut (also z.B. alle Getriebetypen)
+  ///Alle leeren Typen werden rausgeschnitten, dann Duplikate gelöscht durch Umwandlung in Set und dann als Liste alphabetisch sortiert ausgegeben
+  List<String> _distinctSorted(String Function(Vehicle) selector) {
+    final values = _vehicles
+        .map(selector)
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    return List.unmodifiable(values);
+  }
+
+  //Es wird durch alle Vehicles gestept und der höchste dailyPrice gesucht, der dann entsprechend als max-Value bei der Filterung verfügbar ist
+  double get maxVehiclePrice {
+    if (_vehicles.isEmpty) return 200.0;
+    final max = _vehicles
+        .map((v) => v.dailyPrice)
+        .reduce((a, b) => a > b ? a : b)
+        .ceilToDouble();
+    return max > 0 ? max : 200.0;
+  }
 
   Vehicle? get selectedVehicle => _selectedVehicle;
   bool get isLoadingSelectedVehicle => _isLoadingSelectedVehicle;
@@ -76,6 +139,10 @@ class MyAppState extends ChangeNotifier {
     _vehiclesError = null;
     _equipmentsError = null;
     _selectedEquipmentIds.clear();
+    _maxPrice = null;
+    _selectedTransmissions.clear();
+    _selectedFuelTypes.clear();
+    _selectedVehicleClasses.clear();
 
     notifyListeners();
   }
@@ -146,4 +213,45 @@ class MyAppState extends ChangeNotifier {
     }
     unawaited(loadVehicles());
   }
+
+  void setMaxPrice(double value) {
+    _maxPrice = value >= maxVehiclePrice ? null : value;
+    notifyListeners();
+  }
+
+  void toggleTransmissionFilter(String value) =>
+      _toggleFilter(_selectedTransmissions, value);
+
+  void toggleFuelTypeFilter(String value) =>
+      _toggleFilter(_selectedFuelTypes, value);
+
+  void toggleVehicleClassFilter(String value) =>
+      _toggleFilter(_selectedVehicleClasses, value);
+
+  ///Prüft, ob angewählter Filter bereits angewählt war
+  ///Wenn ja: Entfernt Filter aus Filterliste
+  ///Wenn nicht: Fügt diesen hinzu
+  void _toggleFilter(Set<String> target, String value) {
+    if (target.contains(value)){
+    target.remove(value);
+    }
+    else {
+      target.add(value);
+    }
+    notifyListeners();
+  }
+
+  void resetFilters() {
+    _maxPrice = null;
+    _selectedTransmissions.clear();
+    _selectedFuelTypes.clear();
+    _selectedVehicleClasses.clear();
+    if (_selectedEquipmentIds.isNotEmpty) {
+      _selectedEquipmentIds.clear();
+      unawaited(loadVehicles());
+    } else {
+      notifyListeners();
+    }
+  }
+
 }

@@ -1,2 +1,27 @@
-Hier geht es bald los! Freuen Sie sich auf die besten Autos von AGSTech bald auch in einer App!
-Dieses Repo ist Teil des Moduls "Informatik Projekt" an der FRA UAS, dass von Team 4 bearbeitet wird.
+# 🚗 NibelungenRent
+
+Eine moderne Autovermietungs-Plattform – entwickelt im Rahmen des Moduls **Informatik Projekt** an der **Frankfurt University of Applied Sciences (FRA UAS)** von **Team 4**.
+
+---
+
+## 🛠️ Tech Stack
+
+| Bereich | Technologie |
+| :--- | :--- |
+| **Frontend** | Flutter |
+| **Backend** | Java 25, Spring Boot |
+
+---
+
+## 📁 Projektstruktur
+
+```text
+AGSTech/
+├── backend/rent/    # Spring Boot REST-API
+└── frontend/        # Flutter-App (Mobile / Web / Desktop)
+```
+
+---
+
+## 👥 Team
+Erstellt mit ❤️ von **Team 4** – **A**bel, **G**ina und **S**amuel (AGS Tech)

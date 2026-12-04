@@ -6,6 +6,7 @@ import 'package:app_frontend/widgets/app_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+
 class VehiclesPage extends StatefulWidget {
   const VehiclesPage({super.key});
 
@@ -27,7 +28,14 @@ class _VehiclesPageState extends State<VehiclesPage> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<MyAppState>();
-
+    final maxLimit = appState.maxVehiclePrice;
+    final sliderValue = (appState.maxPrice ?? maxLimit).clamp(0.0, maxLimit);
+    final hasActiveFilters =
+        appState.selectedEquipmentIds.isNotEmpty ||
+        appState.maxPrice != null ||
+        appState.selectedTransmissions.isNotEmpty ||
+        appState.selectedFuelTypes.isNotEmpty ||
+        appState.selectedVehicleClasses.isNotEmpty;
     return AppScaffold(
       body: Column(
         children: [
@@ -36,31 +44,96 @@ class _VehiclesPageState extends State<VehiclesPage> {
             leading: const Icon(Icons.filter_list),
             title: const Text('Filter'),
             subtitle: Text(
-              appState.selectedEquipmentIds.isEmpty
+              !hasActiveFilters
                   ? 'Keine Filter aktiv'
-                  : '${appState.selectedEquipmentIds.length} ausgewählt',
+                  : [
+                      if (appState.selectedEquipmentIds.isNotEmpty)
+                        '${appState.selectedEquipmentIds.length} Equipments ausgewählt',
+                      if (appState.selectedTransmissions.isNotEmpty)
+                        appState.selectedTransmissions.join(', '),
+                      if (appState.selectedFuelTypes.isNotEmpty)
+                        appState.selectedFuelTypes.join(', '),
+                      if (appState.selectedVehicleClasses.isNotEmpty)
+                        appState.selectedVehicleClasses.join(', '),
+                      if (appState.maxPrice != null)
+                        'bis ${appState.maxPrice!.round()} €/Tag',
+                    ].join(' • '),
             ),
             childrenPadding: const EdgeInsets.all(12.0),
             children: [
-              if (appState.equipments.isEmpty)
-                const Text('Keine Equipments geladen')
-              else
-                Wrap(
-                  spacing: 8.0,
-                  runSpacing: 4.0,
-                  children: appState.equipments.map((eq) {
-                    final isSelected = appState.selectedEquipmentIds.contains(
-                      eq.equipmentId,
-                    );
-                    return FilterChip(
-                      label: Text(eq.name),
-                      selected: isSelected,
-                      onSelected: (_) =>
-                          appState.toggleEquipmentFilter(eq.equipmentId),
-                    );
-                  }).toList(),
+              //Beschränken der maximalen Höhe der Filter, damit es auf kleinen Screens nicht zu voll wird (wird dann Scrollbar)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 360),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ..._buildFilterChips(
+                        title: 'Ausstattung',
+                        options: appState.equipments,
+                        labelOf: (eq) => eq.name,
+                        isSelected: (eq) =>
+                            appState.selectedEquipmentIds.contains(
+                          eq.equipmentId,
+                        ),
+                        onToggle: (eq) =>
+                            appState.toggleEquipmentFilter(eq.equipmentId),
+                        emptyText: 'Keine Equipments geladen',
+                      ),
+                      ..._buildFilterChips(
+                        title: 'Getriebe',
+                        options: appState.availableTransmissions,
+                        labelOf: (option) => option,
+                        isSelected: appState.selectedTransmissions.contains,
+                        onToggle: appState.toggleTransmissionFilter,
+                      ),
+                      ..._buildFilterChips(
+                        title: 'Kraftstoffart',
+                        options: appState.availableFuelTypes,
+                        labelOf: (option) => option,
+                        isSelected: appState.selectedFuelTypes.contains,
+                        onToggle: appState.toggleFuelTypeFilter,
+                      ),
+                      ..._buildFilterChips(
+                        title: 'Fahrzeugklasse',
+                        options: appState.availableVehicleClasses,
+                        labelOf: (option) => option,
+                        isSelected: appState.selectedVehicleClasses.contains,
+                        onToggle: appState.toggleVehicleClassFilter,
+                      ),
+                      // Platz für zukünftige Filter (z. B. Preis, Standort)
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Max. Tagespreis'),
+                          Text(
+                            appState.maxPrice == null
+                                ? 'Alle (bis ${maxLimit.round()} €)'
+                                : 'bis ${appState.maxPrice!.round()} €/Tag',
+                          ),
+                        ],
+                      ),
+                      Slider(
+                        min: 0,
+                        max: maxLimit,
+                        value: sliderValue,
+                        divisions: (maxLimit / 5).round().clamp(1, 100),
+                        label: '${sliderValue.round()} €',
+                        onChanged: (value) => appState.setMaxPrice(value),
+                      ),
+                      if (hasActiveFilters)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: appState.resetFilters,
+                            child: const Text('Filter zurücksetzen'),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              // Platz für zukünftige Filter (z. B. Preis, Standort)
+              ),
             ],
           ),
           //Expanded checkt, wie viel Platz es noch hat, wenn das ExpansionTile auf- bzw. zugeklappt ist
@@ -73,7 +146,7 @@ class _VehiclesPageState extends State<VehiclesPage> {
 
                 return ListTile(
                   title: Text('${vehicle.brand} ${vehicle.model}'),
-                  subtitle: Text(vehicle.licensePlate),
+                  subtitle: Text('${vehicle.licensePlate} • ${vehicle.dailyPrice.toStringAsFixed(2)} €/Tag'),
                   trailing: (imageUrl == null)
                       ? const Icon(Icons.image)
                       : Image.network(imageUrl),
@@ -90,5 +163,39 @@ class _VehiclesPageState extends State<VehiclesPage> {
         ],
       ),
     );
+  }
+
+  ///Erstellt die anwählbaren Filter Chips
+  ///Nimmt generischen Type entgegen, da wir einerseits eine Liste mit Equipment Objekten übergeben und eine mit Strings (z.B. bei Getriebe)
+  List<Widget> _buildFilterChips<T>({
+    required String title,
+    required List<T> options,
+    required String Function(T) labelOf,
+    required bool Function(T) isSelected,
+    required ValueChanged<T> onToggle,
+    String? emptyText,
+  }) {
+    if (options.isEmpty && emptyText == null) return const [];
+    return [
+      const SizedBox(height: 12),
+      Text(title),
+      const SizedBox(height: 4),
+      if (options.isEmpty)
+        Text(emptyText!)
+      else
+        Wrap(
+          spacing: 8.0,
+          runSpacing: 4.0,
+          children: options
+              .map(
+                (option) => FilterChip(
+                  label: Text(labelOf(option)),
+                  selected: isSelected(option),
+                  onSelected: (_) => onToggle(option),
+                ),
+              )
+              .toList(),
+        ),
+    ];
   }
 }

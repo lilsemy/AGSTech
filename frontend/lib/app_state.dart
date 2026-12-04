@@ -16,6 +16,7 @@ class MyAppState extends ChangeNotifier {
   bool _isEmployee = false;
   String _username = '';
   CurrentUser? _currentUser;
+  bool _isCheckingSession = true; // true until tryRestoreSession() is done
 
   // Services
   final AuthService _authService = AuthService();
@@ -45,6 +46,7 @@ class MyAppState extends ChangeNotifier {
   bool get isEmployee => _isEmployee;
   String get username => _username;
   CurrentUser? get currentUser => _currentUser;
+  bool get isCheckingSession => _isCheckingSession;
 
   List<Vehicle> get vehicles => List.unmodifiable(_vehicles);
   bool get isLoadingVehicles => _isLoadingVehicles;
@@ -61,6 +63,28 @@ class MyAppState extends ChangeNotifier {
       List.unmodifiable(_selectedEquipmentIds);
 
   // --- User Methods ---
+
+  /// Called once on app start: if a token is stored, asks /api/me whether
+  /// it is still valid. Valid -> logged in. 401 -> token is deleted.
+  /// Backend not reachable -> token is kept (may still be valid), but the
+  /// user sees the login screen.
+  Future<void> tryRestoreSession() async {
+    try {
+      final token = await _tokenStorage.readToken();
+      if (token != null) {
+        _setUser(await _authService.fetchMe(token));
+      }
+    } on AuthException catch (e) {
+      if (e.isNotLoggedIn) {
+        await _tokenStorage.deleteToken();
+      }
+    } catch (e) {
+      debugPrint('Session check failed: ${e.runtimeType}');
+    } finally {
+      _isCheckingSession = false;
+      notifyListeners();
+    }
+  }
 
   /// Logs in at the backend, stores the token securely and loads the
   /// user via /api/me. Throws [AuthException] if the backend rejects it,
@@ -92,7 +116,11 @@ class MyAppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Logs out right away in the app. In the background, the stored token
+  /// is deleted and the backend is told to end the session.
   void logout() {
+    unawaited(_endSession());
+
     _isLoggedIn = false;
     _isEmployee = false;
     _username = '';
@@ -107,6 +135,23 @@ class MyAppState extends ChangeNotifier {
     _selectedEquipmentIds.clear();
 
     notifyListeners();
+  }
+
+  Future<void> _endSession() async {
+    try {
+      String? token;
+      try {
+        token = await _tokenStorage.readToken();
+      } finally {
+        // Always delete locally, even if the backend can't be reached.
+        await _tokenStorage.deleteToken();
+      }
+      if (token != null) {
+        await _authService.logout(token);
+      }
+    } catch (e) {
+      debugPrint('Logout request failed: ${e.runtimeType}');
+    }
   }
 
   // --- Vehicle Methods ---

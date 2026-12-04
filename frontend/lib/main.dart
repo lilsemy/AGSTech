@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_frontend/app_state.dart';
 import 'package:app_frontend/authentication/login_page.dart';
 import 'package:app_frontend/authentication/registration_page.dart';
@@ -23,7 +25,12 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) => MyAppState(),
+      create: (context) {
+        final appState = MyAppState();
+        // check a stored token right when the app starts (runs in background)
+        unawaited(appState.tryRestoreSession());
+        return appState;
+      },
       child: const AppContent(),
     );
   }
@@ -57,8 +64,10 @@ class AppContent extends StatelessWidget {
         Routes.bookings: (context) => const BookingsPage(),
         Routes.settings: (context) => const SettingsPage(),
       },
-      // state-based navigation --> eingeloggt oder nicht?
-      home: appState.isLoggedIn ? const HomePage() : const LoginPage(),
+      // state-based navigation --> Token wird noch geprüft? eingeloggt oder nicht?
+      home: appState.isCheckingSession
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : (appState.isLoggedIn ? const HomePage() : const LoginPage()),
     );
   }
 }

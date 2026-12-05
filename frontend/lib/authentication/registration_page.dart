@@ -1,13 +1,10 @@
-import 'dart:convert';
-
 import 'package:app_frontend/app_state.dart';
-import 'package:app_frontend/config/api_config.dart';
 import 'package:app_frontend/routes.dart';
+import 'package:app_frontend/service/auth_service.dart';
 import 'package:app_frontend/styles/app_snackbar.dart';
 import 'package:app_frontend/styles/app_themes.dart';
 import 'package:app_frontend/styles/space_widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 class RegistrationPage extends StatefulWidget {
@@ -36,7 +33,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
   final _cityController = TextEditingController();
   final _countryController = TextEditingController();
 
-  String result = '';
+  bool _isLoading = false;
 
   String? _licenseClass;
 
@@ -120,76 +117,81 @@ class _RegistrationPageState extends State<RegistrationPage> {
       return;
     }
 
-    debugPrint(
-      'Registrierung für ${_lastNameController.text} ${_firstNameController.text}',
-    );
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final appState = context.read<MyAppState>();
 
+    setState(() => _isLoading = true);
+
+    // 1) Konto anlegen
+    String? errorMessage;
     try {
-      final response = await http.post(
-        Uri.parse(ApiConfig.registerUrl),
-        headers: <String, String>{
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode(<String, dynamic>{
-          'firstName': _firstNameController.text,
-          'lastName': _lastNameController.text,
-          'email': _emailController.text,
-          'password': _passwordController.text,
-          'phoneNumber': _phoneNumberController.text,
-          'dateOfBirth': formatGermanDateToIso(_dateOfBirthController.text),
-          'licenseClass': _licenseClass,
-          'licenseExpiryDate': formatGermanDateToIso(
-            _licenseExpiryDateController.text,
-          ),
-          'street': _streetController.text,
-          'houseNumber': _houseNumberController.text,
-          'postalCode': _postalCodeController.text,
-          'city': _cityController.text,
-          'country': _countryController.text,
-        }),
-      );
-
-      debugPrint('HTTP Status: ${response.statusCode}');
-      debugPrint('Response: ${response.body}');
-
-      // Nach dem async-Gap prüfen:
-      if (!mounted) return;
-
-      if (response.statusCode == 201) {
-        context.read<MyAppState>().login(_emailController.text.trim());
-
-        AppSnackbar.show(
-          context,
-          message: 'Registrierung erfolgreich!',
-          type: SnackBarType.info,
-        );
-        debugPrint('HTTP Status: ${response.statusCode}');
-        debugPrint('Response: ${response.body}');
-
-        Navigator.of(context)
-            .pushNamedAndRemoveUntil(Routes.home, (route) => false);
-      } else {
-        // Gibt Fehlercode aus, falls Backend Registrierung ablehnt (z.B. wegen Alter oder Führerscheinablauf)
-        AppSnackbar.show(
-          context,
-          message:
-              'Fehler während Registrierung (${response.statusCode}): ${response.body}',
-          type: SnackBarType.error,
-        );
-        debugPrint('HTTP Status: ${response.statusCode}');
-        debugPrint('Response: ${response.body}');
-      }
-    } catch (e) {
-      setState(() {
-        result = 'Error during registration: $e';
+      await appState.register({
+        'firstName': _firstNameController.text.trim(),
+        'lastName': _lastNameController.text.trim(),
+        'email': email,
+        'password': password,
+        'phoneNumber': _phoneNumberController.text.trim(),
+        'dateOfBirth': formatGermanDateToIso(_dateOfBirthController.text),
+        'licenseClass': _licenseClass,
+        'licenseExpiryDate': formatGermanDateToIso(
+          _licenseExpiryDateController.text,
+        ),
+        'street': _streetController.text.trim(),
+        'houseNumber': _houseNumberController.text.trim(),
+        'postalCode': _postalCodeController.text.trim(),
+        'city': _cityController.text.trim(),
+        'country': _countryController.text.trim(),
       });
+    } on AuthException catch (e) {
+      // z.B. E-Mail schon vergeben, zu jung, Führerschein abgelaufen
+      errorMessage = e.code == 'UNKNOWN_ERROR'
+          ? 'Registrierung fehlgeschlagen (Fehler ${e.statusCode}).'
+          : 'Registrierung fehlgeschlagen: ${e.code}';
+    } catch (e) {
+      debugPrint('Register request failed: ${e.runtimeType}');
+      errorMessage = 'Server nicht erreichbar. Bitte später erneut versuchen.';
+    }
 
+    if (errorMessage != null) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
       AppSnackbar.show(
         context,
-        message: 'Fehler während Registrierung',
+        message: errorMessage,
         type: SnackBarType.error,
       );
+      return;
     }
+
+    // 2) Mit denselben Daten direkt einloggen
+    try {
+      await appState.login(email, password);
+    } catch (e) {
+      debugPrint('Login after registration failed: ${e.runtimeType}');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      // Konto existiert schon -> zur Login-Seite statt nochmal registrieren
+      AppSnackbar.show(
+        context,
+        message:
+            'Konto angelegt, aber Anmeldung fehlgeschlagen. Bitte einloggen.',
+        type: SnackBarType.warning,
+      );
+      Navigator.of(context)
+          .pushNamedAndRemoveUntil(Routes.login, (route) => false);
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    AppSnackbar.show(
+      context,
+      message: 'Registrierung erfolgreich!',
+      type: SnackBarType.info,
+    );
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(Routes.home, (route) => false);
   }
 
   Widget buildRequiredField({
@@ -492,8 +494,16 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       SpaceWidgets.medium,
 
                       ElevatedButton(
-                        onPressed: register,
-                        child: const Text('Registrieren'),
+                        onPressed: _isLoading ? null : register,
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('Registrieren'),
                       ),
                     ],
                   ),

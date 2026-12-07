@@ -1,0 +1,22 @@
+### Login correct password (200 expected)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "max.mustermann@example.com",
+  "password": "SichererTestPassword123!"
+}
+
+
+### Booking Test
+POST http://localhost:8080/api/bookings
+Content-Type: application/json
+Authorization: Bearer 8mxX9W3qRCDA3Q_xtkcZBL8-GbEyQf5BHmkbR-VtMms
+
+{
+  "vin": "5YJ3E7EB2MF400004",
+  "pickupLocationId": 1,
+  "returnLocationId": 1,
+  "pickupTime": "2026-12-05T17:30:00+01:00",
+  "returnTime": "2026-12-06T17:30:00+01:00"
+}

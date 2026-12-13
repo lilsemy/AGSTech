@@ -22,6 +22,12 @@ public class BookingController {
         this.bookingService = bookingService;
     }
 
+    /**
+     * Takes a BookingRequest from Frontend and creates BookingRequest Object and reads Customer from Spring Security Context
+     * @param customer
+     * @param request
+     * @return BookingResponse response
+     */
     @PostMapping
     public ResponseEntity<?> createBooking(@AuthenticationPrincipal Customer customer,
                                            @RequestBody BookingRequest request) {

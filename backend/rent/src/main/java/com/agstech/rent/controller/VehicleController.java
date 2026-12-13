@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.List;
 import java.util.Optional;
@@ -24,10 +25,18 @@ public class VehicleController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Vehicle>> getAllVehicles(
-            @RequestParam(required = false) List<Long> equipments) {
-        List<Vehicle> vehicles = vehicleService.getVehiclesByEquipments(equipments);
-        return ResponseEntity.ok(vehicles);
+    public ResponseEntity<?> getAllVehicles(
+            @RequestParam(required = false) List<Long> equipments,
+            @RequestParam(required = false) OffsetDateTime pickupTime,
+            @RequestParam(required = false) OffsetDateTime returnTime) {
+        try {
+            List<Vehicle> vehicles = vehicleService.getVehicles(equipments, pickupTime, returnTime);
+            return ResponseEntity.ok(vehicles);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                    "error", e.getMessage()
+            ));
+        }
     }
 
     @GetMapping("/{vin}")

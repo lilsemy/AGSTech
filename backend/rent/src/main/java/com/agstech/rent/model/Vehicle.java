@@ -28,9 +28,11 @@ public class Vehicle {
     private String model;
 
     @Column(name = "vehicleclass", nullable = false)
+    @ColumnTransformer(write = "CAST(? AS vehicle_class)")
     private String vehicleClass;
 
     @Column(name = "fueltype", nullable = false)
+    @ColumnTransformer(write = "CAST(? AS fuel_type)")
     private String fuelType;
 
     @Column(name = "seats", nullable = false)
@@ -56,9 +58,11 @@ public class Vehicle {
     private int power;
 
     @Column(name = "transmission", nullable = false)
+    @ColumnTransformer(write = "CAST(? AS transmission_type)")
     private String transmission;
 
     @Column(name = "drivetype", nullable = false)
+    @ColumnTransformer(write = "CAST(? AS drive_type)")
     private String driveType;
 
     @Column(name = "inspectionexpirydate", nullable = false)

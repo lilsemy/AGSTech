@@ -43,7 +43,7 @@ public class BookingService {
         }
         //Prüfen, ob Rückgabezeit mindestens einen Tag nach der Abholzeit ist -> kürzere Mietzeiten nicht erlaubt!
         if (bookingRequest.returnTime().isBefore(bookingRequest.pickupTime().plusDays(1))) {
-            throw new RuntimeException("Die Rückgabezeit muss nach der Abholzeit liegen.");
+            throw new RuntimeException("Die Rückgabezeit muss mindestens einen Tag nach der Abholzeit liegen.");
         }
         //Booking darf nicht in der Vergangenheit starten -> 5Minuten Puffer für etwaige Latenzprobleme
         if (bookingRequest.pickupTime().isBefore(OffsetDateTime.now().minusMinutes(5))) {

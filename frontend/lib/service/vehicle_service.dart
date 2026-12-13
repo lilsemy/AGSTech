@@ -5,14 +5,23 @@ import 'package:app_frontend/model/vehicle.dart';
 import 'package:http/http.dart' as http;
 
 class VehicleService {
-  Future<List<Vehicle>> fetchVehicles({List<int>? equipmentIds}) async {
-    String url = ApiConfig.vehiclesUrl;
-    //Check, ob equipments ausgewählt wurden -> Wenn ja, umbau der URL, sodass die equipment IDs mitgegeben werden
+  //Wir checken, ob Equipments und/oder pickup+returnTime spezifiziert sind -> Wenn ja: URL Anpassung, um Backend Bescheid zu geben, welche Vehicle gezogen werden sollen (sowas wie /api/vehicles?pickupTime=...)
+  Future<List<Vehicle>> fetchVehicles({List<int>? equipmentIds, DateTime? pickupTime, DateTime? returnTime,}) async {
+    final queryParams = <String, String>{};
     if (equipmentIds != null && equipmentIds.isNotEmpty) {
-      url = "${ApiConfig.vehiclesUrl}?equipments=${equipmentIds.join(',')}";
+      queryParams['equipments'] = equipmentIds.join(',');
+    }
+    //Angewählte Zeiten so vorbereiten, dass Spring sie lesen kann (da OffsetDateTime verlangt wird, müssen wir auf UTC und dann auf Iso8601 formatieren)
+    if (pickupTime != null && returnTime != null) {
+      queryParams['pickupTime'] = pickupTime.toUtc().toIso8601String();
+      queryParams['returnTime'] = returnTime.toUtc().toIso8601String();
     }
 
-    final response = await http.get(Uri.parse(url));
+    final uri = Uri.parse(ApiConfig.vehiclesUrl).replace(
+      queryParameters: queryParams.isEmpty ? null : queryParams,
+    );
+
+    final response = await http.get(uri);
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(
         response.body,

@@ -33,6 +33,8 @@ class _VehiclesPageState extends State<VehiclesPage> {
     final hasActiveFilters =
         appState.selectedEquipmentIds.isNotEmpty ||
         appState.maxPrice != null ||
+        appState.pickupTime != null ||
+        appState.returnTime != null ||
         appState.selectedTransmissions.isNotEmpty ||
         appState.selectedFuelTypes.isNotEmpty ||
         appState.selectedVehicleClasses.isNotEmpty;
@@ -47,6 +49,9 @@ class _VehiclesPageState extends State<VehiclesPage> {
               !hasActiveFilters
                   ? 'Keine Filter aktiv'
                   : [
+                      if (appState.pickupTime != null &&
+                          appState.returnTime != null)
+                        '${_formatDateTime(appState.pickupTime!)} – ${_formatDateTime(appState.returnTime!)}',
                       if (appState.selectedEquipmentIds.isNotEmpty)
                         '${appState.selectedEquipmentIds.length} Equipments ausgewählt',
                       if (appState.selectedTransmissions.isNotEmpty)
@@ -68,6 +73,33 @@ class _VehiclesPageState extends State<VehiclesPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _pickDateTime(isReturn: false),
+                              icon: const Icon(Icons.calendar_today, size: 16),
+                              label: Text(
+                                appState.pickupTime == null
+                                    ? 'Abholung'
+                                    : _formatDateTime(appState.pickupTime!),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _pickDateTime(isReturn: true),
+                              icon: const Icon(Icons.event, size: 16),
+                              label: Text(
+                                appState.returnTime == null
+                                    ? 'Rückgabe'
+                                    : _formatDateTime(appState.returnTime!),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                       ..._buildFilterChips(
                         title: 'Ausstattung',
                         options: appState.equipments,
@@ -197,5 +229,94 @@ class _VehiclesPageState extends State<VehiclesPage> {
               .toList(),
         ),
     ];
+  }
+
+  //Function to generate the Dates to choose from
+  Future<void> _pickDateTime({required bool isReturn}) async {
+    final appState = context.read<MyAppState>();
+    final now = DateTime.now();
+    //Erst schauen, ob aktuell Rückgabe ausgewählt ist -> isReturn == true und entsprechend mögliches Datum als verfügbar zeigen
+    final initialDate = isReturn
+        ? (appState.returnTime ??
+            appState.pickupTime?.add(const Duration(days: 1)) ??
+            now.add(const Duration(days: 1)))
+        : (appState.pickupTime ?? now);
+    final firstDate = isReturn ? (appState.pickupTime ?? now) : now;
+
+    //User kann bis ein Jahr in Zukunft Datum anwählen
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initialDate.isBefore(firstDate) ? firstDate : initialDate,
+      firstDate: DateTime(firstDate.year, firstDate.month, firstDate.day),
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+
+    //Halbe Stunde Zeiten generieren, aus denen ausgewählt werden kann
+    final slots = List.generate(48, (i) {
+      return TimeOfDay(hour: i ~/ 2, minute: (i % 2) * 30);
+    });
+
+    //Pop-Up Fenster bauen, welches die Uhrzeiten anzeigt
+    final time = await showDialog<TimeOfDay>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(isReturn ? 'Rückgabe-Uhrzeit' : 'Abhol-Uhrzeit'),
+        children: [
+          SizedBox(
+            width: 240,
+            height: 300,
+            child: ListView.builder(
+              itemCount: slots.length,
+              itemBuilder: (_, index) {
+                final slot = slots[index];
+                final label =
+                    '${slot.hour.toString().padLeft(2, '0')}:${slot.minute.toString().padLeft(2, '0')}';
+                return SimpleDialogOption(
+                  onPressed: () => Navigator.pop(dialogContext, slot),
+                  child: Text(label),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+    if (time == null || !mounted) return;
+
+    final picked = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+
+    //Checken, ob gerade Rückgabe ausgewählt ist, die ausgewählte PickupTime nicht null ist und Rückgabe nach Abholung ist
+    if (isReturn &&
+        appState.pickupTime != null &&
+        !picked.isAfter(appState.pickupTime!)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Rückgabe muss nach der Abholung liegen.'),
+        ),
+      );
+      return;
+    }
+
+    if (isReturn) {
+      appState.setReturnTime(picked);
+    } else {
+      appState.setPickupTime(picked);
+    }
+  }
+
+  //Hilfsfunktion, um Datumsausgabe schicker zu machen (DateTime wird auf String gewandelt und solange mit 0en aufgefüllt, bis es 2Zeichen sind)
+  String _formatDateTime(DateTime dt) {
+    final day = dt.day.toString().padLeft(2, '0');
+    final month = dt.month.toString().padLeft(2, '0');
+    final hour = dt.hour.toString().padLeft(2, '0');
+    final minute = dt.minute.toString().padLeft(2, '0');
+    return '$day.$month. $hour:$minute';
   }
 }

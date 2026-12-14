@@ -11,12 +11,12 @@ Content-Type: application/json
 ### Booking Test
 POST http://localhost:8080/api/bookings
 Content-Type: application/json
-Authorization: Bearer 8mxX9W3qRCDA3Q_xtkcZBL8-GbEyQf5BHmkbR-VtMms
+Authorization: Bearer VDRqE9yFku0r7pEihLYiOntZuSiv9KePzz0a-MdQLUo
 
 {
-  "vin": "5YJ3E7EB2MF400004",
+  "vin": "TMBJJ7NE9K0700007",
   "pickupLocationId": 1,
   "returnLocationId": 1,
-  "pickupTime": "2026-12-05T17:30:00+01:00",
-  "returnTime": "2026-12-06T17:30:00+01:00"
+  "pickupTime": "2026-12-14T16:00:00+01:00",
+  "returnTime": "2026-12-15T09:30:00+01:00"
 }

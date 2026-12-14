@@ -6,12 +6,15 @@ import com.agstech.rent.model.Customer;
 import com.agstech.rent.model.Vehicle;
 import com.agstech.rent.repository.BookingRepository;
 import com.agstech.rent.repository.VehicleRepository;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class BookingService {
@@ -33,23 +36,28 @@ public class BookingService {
         if (bookingRequest.pickupTime() == null || bookingRequest.returnTime() == null) {
             throw new RuntimeException("Abhol- und Rückgabezeit müssen angegeben werden.");
         }
-
-        //Checken, ob Buchung in einem 30Minuten Takt liegt?
+        //Checken, ob Buchung in einem 30Minuten Takt liegt
         if (!isValidThirtyMinuteStep(bookingRequest.pickupTime())
                 || !isValidThirtyMinuteStep(bookingRequest.returnTime())) {
             throw new RuntimeException("Abhol- und Rückgabezeit müssen im 30-Minuten Takt sein");
         }
-        //Prüfen, ob Rückgabezeit nach der Abholzeit ist -> eventuell verfeinern und mindest Miete von einem Tag definieren?
-        if (!bookingRequest.pickupTime().isBefore(bookingRequest.returnTime())) {
-            throw new RuntimeException("Die Rückgabezeit muss nach der Abholzeit liegen.");
+        //Prüfen, ob Rückgabezeit mindestens einen Tag nach der Abholzeit ist -> kürzere Mietzeiten nicht erlaubt!
+        if (bookingRequest.returnTime().isBefore(bookingRequest.pickupTime().plusDays(1))) {
+            throw new RuntimeException("Die Rückgabezeit muss mindestens einen Tag nach der Abholzeit liegen.");
         }
-        //5Minuten Puffer für etwaige Latenzprobleme
+        //Booking darf nicht in der Vergangenheit starten -> 5Minuten Puffer für etwaige Latenzprobleme
         if (bookingRequest.pickupTime().isBefore(OffsetDateTime.now().minusMinutes(5))) {
             throw new RuntimeException("Die Abholzeit darf nicht in der Vergangenheit liegen.");
         }
 
+        //Vehicle holen
         Vehicle vehicle = vehicleRepository.findById(bookingRequest.vin())
                 .orElseThrow(() -> new RuntimeException("Fahrzeug wurde nicht gefunden."));
+
+        //Checken, ob Fahrzeug wegen Wartung oder Sperrung nicht buchbar ist
+        if ("MAINTENANCE".equals(vehicle.getStatus()) || "BLOCKED".equals(vehicle.getStatus())) {
+            throw new RuntimeException("Das Fahrzeug steht aktuell nicht zur Verfügung.");
+        }
 
         //Checken, ob eine Buchung existiert, die während des neuen Buchungszeitraumes ist
         boolean alreadyBooked = bookingRepository.existsOverlappingBooking(
@@ -62,11 +70,16 @@ public class BookingService {
         }
 
         long totalMinutes = Duration.between(bookingRequest.pickupTime(), bookingRequest.returnTime()).toMinutes();
-        long halfHours = totalMinutes / 30;
-        int rentalDays = (int) Math.max(1, Math.ceil(halfHours / 48.0));
+        //RentalDays als Integer für die DB -> ungenau
+        int rentalDays = (int) Math.ceil(totalMinutes / 1440.0);
+        //ExactDays als BigDecimal, damit wir auch mit Nachkommastellen rechnen können und so einen exakten Preis bekommen für z.B. 1,42Tage
+        BigDecimal exactDays = BigDecimal.valueOf(totalMinutes)
+                .divide(BigDecimal.valueOf(1440), 2, RoundingMode.DOWN);
 
         BigDecimal dailyPrice = vehicle.getDailyPrice();
-        BigDecimal basePrice = dailyPrice.multiply(BigDecimal.valueOf(rentalDays));
+        //Runden des Base Prices ab .5 nach oben und sonst nach unten
+        BigDecimal basePrice = dailyPrice.multiply(exactDays).setScale(2, RoundingMode.HALF_UP);
+        //Discount erstmal generisch auf 0 setzen
         BigDecimal discountAmount = BigDecimal.ZERO;
         BigDecimal totalPrice = basePrice.subtract(discountAmount);
 
@@ -90,6 +103,49 @@ public class BookingService {
         return bookingRepository.save(newBooking);
     }
 
+    /**
+     * Automatic Method to set Booking and Vehicle Status accordingly, if a Booking started -> Runs every Minute
+     * !!For now, all Bookings are marked "COMPLETED" automatically after returnDate -> has to be updated, as soon as we have an Employee Overlay!!
+     */
+    @Scheduled(fixedRate = 1, timeUnit = TimeUnit.MINUTES)
+    @Transactional
+    public void updateBookingAndVehicleStatuses() {
+        OffsetDateTime now = OffsetDateTime.now();
+
+        //Fürs erste alle Buchungen, die in der Vergangenheit liegen abschließen --> UNBEDINGT ANPASSEN, sobald Overlay für Employee da ist (verspätete Abgabe etc. werden hier ignoriert)
+        List<Booking> endingBookings = bookingRepository.findBookingsToComplete(now);
+        for (Booking booking : endingBookings) {
+            booking.setStatus("COMPLETED");
+            bookingRepository.save(booking);
+
+            vehicleRepository.findById(booking.getVin()).ifPresent(vehicle -> {
+                if ("RENTED".equals(vehicle.getStatus())) {
+                    vehicle.setStatus("AVAILABLE");
+                    vehicleRepository.save(vehicle);
+                }
+            });
+        }
+
+        //Schon gestartete Buchungen auf ACTIVE schalten und Car auf RENTED
+        List<Booking> startingBookings = bookingRepository.findBookingsToActivate(now);
+        for (Booking booking : startingBookings) {
+            booking.setStatus("ACTIVE");
+            bookingRepository.save(booking);
+
+            vehicleRepository.findById(booking.getVin()).ifPresent(vehicle -> {
+                if ("AVAILABLE".equals(vehicle.getStatus())) {
+                    vehicle.setStatus("RENTED");
+                    vehicleRepository.save(vehicle);
+                }
+            });
+        }
+    }
+
+    /**
+     * Checks if Pickup and Return Time are both in a 30minute Interval
+     * @param time
+     * @return true or false
+     */
     private boolean isValidThirtyMinuteStep(OffsetDateTime time) {
         return time.getMinute() % 30 == 0
                 && time.getSecond() == 0

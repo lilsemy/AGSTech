@@ -1,18 +1,33 @@
 package com.agstech.rent.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnTransformer;
 
 import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "session")
 public class Session {
+
+    public enum AccountType {
+        CUSTOMER,
+        EMPLOYEE
+    }
+
     @Id
     @Column(name = "token")
     private String token;
 
-    @Column(name = "customerid", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_type", nullable = false)
+    @ColumnTransformer(write = "CAST(? AS account_type)")
+    private AccountType accountType;
+
+    @Column(name = "customerid")
     private Long customerId;
+
+    @Column(name = "employeeid")
+    private Long employeeId;
 
     @Column(name = "createdat", nullable = false)
     private OffsetDateTime createdAt;
@@ -28,6 +43,10 @@ public class Session {
         return token;
     }
 
+    public AccountType getAccountType() { return accountType; }
+
+    public void setAccountType(AccountType accountType) { this.accountType = accountType; }
+
     public void setToken(String token) {
         this.token = token;
     }
@@ -39,6 +58,10 @@ public class Session {
     public void setCustomerId(Long customerId) {
         this.customerId = customerId;
     }
+
+    public Long getEmployeeId() { return employeeId; }
+
+    public void setEmployeeId(Long employeeId) { this.employeeId = employeeId; }
 
     public OffsetDateTime getCreatedAt() {
         return createdAt;

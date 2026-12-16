@@ -4,10 +4,12 @@ import com.agstech.rent.dto.LoginRequest;
 import com.agstech.rent.dto.RegisterRequest;
 import com.agstech.rent.exception.InvalidCredentialsException;
 import com.agstech.rent.model.Customer;
+import com.agstech.rent.model.Employee;
 import com.agstech.rent.model.Address;
 import com.agstech.rent.model.Session;
 import com.agstech.rent.repository.CustomerRepository;
 import com.agstech.rent.repository.AddressRepository;
+import com.agstech.rent.repository.EmployeeRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,12 +22,14 @@ import java.time.Period;
 public class AuthService {
 
     private final CustomerRepository customerRepository;
+    private final EmployeeRepository employeeRepository;
     private final BCryptPasswordEncoder passwordEncoder;
     private final AddressRepository addressRepository;
     private final SessionService sessionService;
 
-    public AuthService(CustomerRepository customerRepository, AddressRepository addressRepository, SessionService sessionService) {
+    public AuthService(CustomerRepository customerRepository, EmployeeRepository employeeRepository, AddressRepository addressRepository, SessionService sessionService) {
         this.customerRepository = customerRepository;
+        this.employeeRepository = employeeRepository;
         this.passwordEncoder = new BCryptPasswordEncoder();
         this.addressRepository = addressRepository;
         this.sessionService = sessionService;
@@ -87,16 +91,29 @@ public class AuthService {
     }
 
     public Session login(LoginRequest request) throws InvalidCredentialsException {
-        Optional<Customer> customer = customerRepository.findByEmail(request.email());
+        String email = request.email().trim().toLowerCase();
+        String password = request.password();
 
-        if (customer.isEmpty()) {
-            throw new InvalidCredentialsException("Ungültige Anmeldedaten");
+        if (email.isEmpty() || password.isEmpty()) {
+            throw new InvalidCredentialsException("Fehlende Anmeldedaten");
         }
 
-        if (!passwordEncoder.matches(request.password(), customer.get().getPasswordHash())) {
-            throw new InvalidCredentialsException("Ungültige Anmeldedaten");
+        Optional<Employee> employee = employeeRepository.findByEmail(email);
+        if (employee.isPresent()) {
+            if (!passwordEncoder.matches(password, employee.get().getPasswordHash())) {
+                throw new InvalidCredentialsException("Ungültige Anmeldedaten");
+            }
+            return sessionService.createEmployeeSession(employee.get().getEmployeeId());
         }
 
-        return sessionService.createSession(customer.get().getCustomerId());
+        Optional<Customer> customer = customerRepository.findByEmail(email);
+        if (customer.isPresent()) {
+            if (!passwordEncoder.matches(password, customer.get().getPasswordHash())) {
+                throw new InvalidCredentialsException("Ungültige Anmeldedaten");
+            }
+            return sessionService.createCustomerSession(customer.get().getCustomerId());
+        }
+
+        throw new InvalidCredentialsException("Ungültige Anmeldedaten");
     }
 }

@@ -5,7 +5,7 @@ import 'package:app_frontend/authentication/login_page.dart';
 import 'package:app_frontend/authentication/registration_page.dart';
 import 'package:app_frontend/customer/bookings_page.dart';
 import 'package:app_frontend/customer/home_page.dart';
-import 'package:app_frontend/customer/settings_page.dart';
+import 'package:app_frontend/customer/profile_page.dart';
 import 'package:app_frontend/customer/vehicle_details.dart';
 import 'package:app_frontend/customer/vehicles_page.dart';
 import 'package:app_frontend/routes.dart';
@@ -15,7 +15,7 @@ import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 
 void main() {
-  debugPaintSizeEnabled = false;
+  debugPaintSizeEnabled = true;
   runApp(const MyApp());
 }
 
@@ -62,7 +62,7 @@ class AppContent extends StatelessWidget {
           return VehicleDetails(vin: args);
         },
         Routes.bookings: (context) => const BookingsPage(),
-        Routes.settings: (context) => const SettingsPage(),
+        Routes.profile: (context) => const ProfilePage(),
       },
       // state-based navigation --> Token wird noch geprüft? eingeloggt oder nicht?
       home: appState.isCheckingSession

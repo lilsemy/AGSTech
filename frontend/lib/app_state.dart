@@ -46,7 +46,7 @@ class MyAppState extends ChangeNotifier {
   DateTime? _pickupTime;
   DateTime? _returnTime;
 
-// --- Getters ---
+  // --- Getters ---
 
   bool get isLoggedIn => _isLoggedIn;
   bool get isEmployee => _isEmployee;
@@ -96,16 +96,12 @@ class MyAppState extends ChangeNotifier {
   List<String> get availableVehicleClasses =>
       _distinctSorted((v) => v.vehicleClass);
 
-
   ///Geht durch alle Vehicles und erstellt eine Liste nach übergebenen Attribut (also z.B. alle Getriebetypen)
   ///Alle leeren Typen werden rausgeschnitten, dann Duplikate gelöscht durch Umwandlung in Set und dann als Liste alphabetisch sortiert ausgegeben
   List<String> _distinctSorted(String Function(Vehicle) selector) {
-    final values = _vehicles
-        .map(selector)
-        .where((s) => s.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
+    final values =
+        _vehicles.map(selector).where((s) => s.isNotEmpty).toSet().toList()
+          ..sort();
     return List.unmodifiable(values);
   }
 
@@ -180,6 +176,7 @@ class MyAppState extends ChangeNotifier {
     _currentUser = user;
     _username = user.firstName;
     _isLoggedIn = true;
+    _isEmployee = (user.accountType.toLowerCase() == 'employee' ? true : false);
     notifyListeners();
   }
 
@@ -332,10 +329,9 @@ class MyAppState extends ChangeNotifier {
   ///Wenn ja: Entfernt Filter aus Filterliste
   ///Wenn nicht: Fügt diesen hinzu
   void _toggleFilter(Set<String> target, String value) {
-    if (target.contains(value)){
-    target.remove(value);
-    }
-    else {
+    if (target.contains(value)) {
+      target.remove(value);
+    } else {
       target.add(value);
     }
     notifyListeners();
@@ -359,5 +355,4 @@ class MyAppState extends ChangeNotifier {
       notifyListeners();
     }
   }
-
 }

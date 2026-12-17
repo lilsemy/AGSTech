@@ -1,6 +1,7 @@
 package com.agstech.rent.config;
 
 import com.agstech.rent.repository.CustomerRepository;
+import com.agstech.rent.repository.EmployeeRepository;
 import com.agstech.rent.service.SessionService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,7 +22,7 @@ import java.util.List;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, SessionService sessionService, CustomerRepository customerRepository) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, SessionService sessionService, CustomerRepository customerRepository, EmployeeRepository employeeRepository) throws Exception {
         http
                 // CORS über corsConfigurationSource() – beantwortet auch Preflight-Requests (OPTIONS) ohne Token
                 .cors(Customizer.withDefaults())
@@ -42,7 +43,7 @@ public class SecurityConfig {
                     response.setContentType("application/json");
                     response.getWriter().write("{\"error\": \"NOT_LOGGED_IN\"}");
                 }))
-                .addFilterBefore(new TokenAuthenticationFilter(sessionService, customerRepository),
+                .addFilterBefore(new TokenAuthenticationFilter(sessionService, customerRepository, employeeRepository),
                         UsernamePasswordAuthenticationFilter.class
                 );
 

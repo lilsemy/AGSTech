@@ -2,7 +2,8 @@ import 'package:app_frontend/model/json_parsers.dart';
 
 /// The logged-in customer, as returned by GET /api/me.
 class CurrentUser {
-  final int customerId;
+  final String accountType;
+  final int id;
   final String email;
   final String firstName;
   final String lastName;
@@ -12,7 +13,8 @@ class CurrentUser {
   final DateTime? licenseExpiryDate;
 
   CurrentUser({
-    required this.customerId,
+    required this.accountType,
+    required this.id,
     required this.email,
     required this.firstName,
     required this.lastName,
@@ -24,7 +26,8 @@ class CurrentUser {
 
   factory CurrentUser.fromJson(Map<String, dynamic> json) {
     return CurrentUser(
-      customerId: parseInt(json, 'customerId'),
+      accountType: parseString(json, 'accountType'),
+      id: parseInt(json, 'id'),
       email: parseString(json, 'email'),
       firstName: parseString(json, 'firstName'),
       lastName: parseString(json, 'lastName'),

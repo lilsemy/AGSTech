@@ -87,13 +87,13 @@ class AppScaffold extends StatelessWidget {
                   tooltip: 'Account',
                   icon: const Icon(Icons.account_circle),
                   onSelected: (value) {
-                    if (value == 'settings') _goTo(context, Routes.settings);
+                    if (value == 'profile') _goTo(context, Routes.profile);
                     if (value == 'logout') _logout(context);
                   },
                   itemBuilder: (_) => [
                     const PopupMenuItem(
-                      value: 'settings',
-                      child: Text('Einstellungen'),
+                      value: 'profile',
+                      child: Text('Profil'),
                     ),
                     const PopupMenuItem(
                       value: 'logout',
@@ -161,12 +161,12 @@ class AppScaffold extends StatelessWidget {
                     },
                   ),
                   ListTile(
-                    leading: const Icon(Icons.settings),
-                    title: const Text('Einstellungen'),
-                    selected: currentRoute == Routes.settings,
+                    leading: const Icon(Icons.account_circle_outlined),
+                    title: const Text('Profil'),
+                    selected: currentRoute == Routes.profile,
                     onTap: () {
                       Navigator.pop(context);
-                      _goTo(context, Routes.settings);
+                      _goTo(context, Routes.profile);
                     },
                   ),
                   const Divider(),

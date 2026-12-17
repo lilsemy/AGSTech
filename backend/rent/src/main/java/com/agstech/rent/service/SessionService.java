@@ -20,7 +20,7 @@ public class SessionService {
         this.sessionRepository = sessionRepository;
     }
 
-    public Session createSession(Long customerId) {
+    public Session createCustomerSession(Long customerId) {
         byte[] randomBytes = new byte[32];
         secureRandom.nextBytes(randomBytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
@@ -28,7 +28,9 @@ public class SessionService {
 
         Session session = new Session();
         session.setToken(token);
+        session.setAccountType(Session.AccountType.CUSTOMER);
         session.setCustomerId(customerId);
+        session.setEmployeeId(null);
         session.setCreatedAt(now);
         session.setExpiresAt(now.plusDays(1));
 
@@ -36,7 +38,29 @@ public class SessionService {
 
     }
 
-    public Optional<Long> getCustomerIdByToken(String token) {
+    public Session createEmployeeSession(Long employeeId) {
+        byte[] randomBytes = new byte[32];
+        secureRandom.nextBytes(randomBytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+        OffsetDateTime now = OffsetDateTime.now();
+
+        Session session = new Session();
+        session.setToken(token);
+        session.setAccountType(Session.AccountType.EMPLOYEE);
+        session.setCustomerId(null);
+        session.setEmployeeId(employeeId);
+        session.setCreatedAt(now);
+        session.setExpiresAt(now.plusDays(1));
+
+        return sessionRepository.save(session);
+
+    }
+
+    // changed this from returning the customer id to returning the session
+    // da statt customer kann auch employee sein
+    public Optional<Session> findValidSessionByToken(String token) {
+        if (token == null) return Optional.empty();
+
         Optional<Session> sessionOptional = sessionRepository.findById(token);
         if (sessionOptional.isEmpty()){
             return Optional.empty();
@@ -49,7 +73,7 @@ public class SessionService {
             return Optional.empty();
         }
 
-        return Optional.of(session.getCustomerId());
+        return Optional.of(session);
     }
 
     //Hilfe methode, um den Token aus dem Header zu extrahieren. Wird auch in TokenAuthenticationFilter verwendet

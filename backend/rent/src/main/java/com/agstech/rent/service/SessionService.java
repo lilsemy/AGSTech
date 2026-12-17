@@ -2,12 +2,14 @@ package com.agstech.rent.service;
 
 import com.agstech.rent.model.Session;
 import com.agstech.rent.repository.SessionRepository;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-
+import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.OffsetDateTime;
 import java.util.Base64;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class SessionService {
@@ -87,4 +89,12 @@ public class SessionService {
         sessionRepository.deleteById(token);
     }
 
+    /**
+     * Deletes all expired session tokens from the DB once per hour
+     */
+    @Scheduled(fixedRate = 1, timeUnit = TimeUnit.HOURS)
+    @Transactional
+    public void cleanupExpiredSessions() {
+        sessionRepository.deleteByExpiresAtBefore(OffsetDateTime.now());
+    }
 }

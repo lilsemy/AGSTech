@@ -43,6 +43,8 @@ class MyAppState extends ChangeNotifier {
   final Set<String> _selectedTransmissions = {};
   final Set<String> _selectedFuelTypes = {};
   final Set<String> _selectedVehicleClasses = {};
+  DateTime? _pickupTime;
+  DateTime? _returnTime;
 
   // --- Getters ---
 
@@ -80,6 +82,8 @@ class MyAppState extends ChangeNotifier {
   String? get vehiclesError => _vehiclesError;
 
   double? get maxPrice => _maxPrice;
+  DateTime? get pickupTime => _pickupTime;
+  DateTime? get returnTime => _returnTime;
   Set<String> get selectedTransmissions =>
       Set.unmodifiable(_selectedTransmissions);
   Set<String> get selectedFuelTypes => Set.unmodifiable(_selectedFuelTypes);
@@ -197,6 +201,8 @@ class MyAppState extends ChangeNotifier {
     _selectedTransmissions.clear();
     _selectedFuelTypes.clear();
     _selectedVehicleClasses.clear();
+    _pickupTime = null;
+    _returnTime = null;
 
     notifyListeners();
   }
@@ -229,6 +235,8 @@ class MyAppState extends ChangeNotifier {
       debugPrint('Fetching vehicles from: ${ApiConfig.vehiclesUrl}');
       _vehicles = await _vehicleService.fetchVehicles(
         equipmentIds: _selectedEquipmentIds,
+        pickupTime: _pickupTime,
+        returnTime: _returnTime,
       );
       debugPrint('Loaded ${_vehicles.length} vehicles');
     } catch (e, stackTrace) {
@@ -290,6 +298,24 @@ class MyAppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setPickupTime(DateTime value) {
+    _pickupTime = value;
+    if (_returnTime == null || !_pickupTime!.isBefore(_returnTime!)) {
+      _returnTime = value.add(const Duration(days: 1));
+    }
+    unawaited(loadVehicles());
+  }
+
+  void setReturnTime(DateTime value) {
+    if (_pickupTime != null && !value.isAfter(_pickupTime!)) return;
+    _returnTime = value;
+    if (_pickupTime != null) {
+      unawaited(loadVehicles());
+    } else {
+      notifyListeners();
+    }
+  }
+
   void toggleTransmissionFilter(String value) =>
       _toggleFilter(_selectedTransmissions, value);
 
@@ -312,11 +338,17 @@ class MyAppState extends ChangeNotifier {
   }
 
   void resetFilters() {
+    final hadBackendFilters =
+        _selectedEquipmentIds.isNotEmpty ||
+        _pickupTime != null ||
+        _returnTime != null;
     _maxPrice = null;
     _selectedTransmissions.clear();
     _selectedFuelTypes.clear();
     _selectedVehicleClasses.clear();
-    if (_selectedEquipmentIds.isNotEmpty) {
+    _pickupTime = null;
+    _returnTime = null;
+    if (hadBackendFilters) {
       _selectedEquipmentIds.clear();
       unawaited(loadVehicles());
     } else {

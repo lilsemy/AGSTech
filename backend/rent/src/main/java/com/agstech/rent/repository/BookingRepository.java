@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Repository Class for connecting Backend functionality with the DB
@@ -31,6 +32,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     boolean existsOverlappingBooking(@Param("vin") String vin,
                                      @Param("pickupTime") OffsetDateTime pickupTime,
                                      @Param("returnTime") OffsetDateTime returnTime);
+
+    Optional<Booking> findByBookingId(Long bookingId);
 
     /**
      * Gives back a List of Booking (descending from BookingDate) for a specific Customer

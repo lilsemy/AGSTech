@@ -2,6 +2,9 @@ package com.agstech.rent.controller;
 
 import com.agstech.rent.dto.BookingRequest;
 import com.agstech.rent.dto.BookingResponse;
+import com.agstech.rent.exception.BookingNotFoundException;
+import com.agstech.rent.exception.ForbiddenBookingException;
+import com.agstech.rent.exception.InvalidBookingStateException;
 import com.agstech.rent.model.Booking;
 import com.agstech.rent.model.Customer;
 import com.agstech.rent.service.BookingService;
@@ -33,28 +36,44 @@ public class BookingController {
                                            @RequestBody BookingRequest request) {
         try {
             Booking saved = bookingService.bookCar(customer, request);
-
-            BookingResponse response = new BookingResponse(
-                    saved.getBookingId(),
-                    saved.getVin(),
-                    saved.getPickupLocationId(),
-                    saved.getReturnLocationId(),
-                    saved.getPickupTime(),
-                    saved.getReturnTime(),
-                    saved.getBookingDate(),
-                    saved.getStatus(),
-                    saved.getDailyPrice(),
-                    saved.getRentalDays(),
-                    saved.getBasePrice(),
-                    saved.getDiscountAmount(),
-                    saved.getTotalPrice()
-            );
-
-            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+            return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(saved));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                     "error", e.getMessage()
             ));
         }
+    }
+
+    @PostMapping("/{bookingId}/cancel")
+    public ResponseEntity<?> cancelBooking(@AuthenticationPrincipal Customer customer,
+                                           @PathVariable Long bookingId) {
+        try {
+            Booking cancelled = bookingService.cancelBookingAsCustomer(customer, bookingId);
+            return ResponseEntity.ok(toResponse(cancelled));
+        } catch (BookingNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error",  e.getMessage()));
+        } catch (ForbiddenBookingException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error",  e.getMessage()));
+        } catch (InvalidBookingStateException | IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error",  e.getMessage()));
+        }
+    }
+
+    private BookingResponse toResponse(Booking saved) {
+        return new BookingResponse(
+                saved.getBookingId(),
+                saved.getVin(),
+                saved.getPickupLocationId(),
+                saved.getReturnLocationId(),
+                saved.getPickupTime(),
+                saved.getReturnTime(),
+                saved.getBookingDate(),
+                saved.getStatus(),
+                saved.getDailyPrice(),
+                saved.getRentalDays(),
+                saved.getBasePrice(),
+                saved.getDiscountAmount(),
+                saved.getTotalPrice()
+        );
     }
 }

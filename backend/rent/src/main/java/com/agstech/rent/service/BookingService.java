@@ -1,6 +1,9 @@
 package com.agstech.rent.service;
 
 import com.agstech.rent.dto.BookingRequest;
+import com.agstech.rent.exception.BookingNotFoundException;
+import com.agstech.rent.exception.ForbiddenBookingException;
+import com.agstech.rent.exception.InvalidBookingStateException;
 import com.agstech.rent.model.Booking;
 import com.agstech.rent.model.Customer;
 import com.agstech.rent.model.Vehicle;
@@ -152,4 +155,64 @@ public class BookingService {
                 && time.getNano() == 0;
     }
 
+
+    @Transactional
+    public Booking cancelBookingAsCustomer(Customer customer, Long bookingId) {
+        if (customer == null) {
+            throw new IllegalStateException("Nicht authentifiziert.");
+        }
+
+        Booking booking = findBookingOrThrow(bookingId);
+
+        if (booking.getCustomerId() == null || !booking.getCustomerId().equals(customer.getCustomerId())) {
+            throw new ForbiddenBookingException("Du kannst nur deine eigenen Buchungen stornieren.");
+        }
+
+        // can only cancel 24 hours before pickup time --> wollen wir diese policy?
+        OffsetDateTime pickupTime = booking.getPickupTime();
+
+        if (booking.getPickupTime() != null) {
+            OffsetDateTime cutoff = pickupTime.minusHours(24);
+            if (!OffsetDateTime.now().isBefore(cutoff)) {
+                throw new InvalidBookingStateException("Eine Stornierung ist nur bis spätestens 24 Stunden vor der Abholzeit möglich.");
+            }
+        }
+
+        return applyCancellation(booking, false);
+    }
+
+    @Transactional
+    public Booking cancelBookingAsEmployee(Long bookingId) {
+        Booking booking = findBookingOrThrow(bookingId);
+        return applyCancellation(booking, true);
+    }
+
+    private Booking findBookingOrThrow(Long bookingId) {
+        return bookingRepository.findByBookingId(bookingId)
+                .orElseThrow(() -> new BookingNotFoundException("Buchung wurde nicht gefunden."));
+    }
+    private Booking applyCancellation(Booking booking, boolean allowActive) {
+        String currentStatus = booking.getStatus();
+        boolean isAllowedStatus = "RESERVED".equals(currentStatus) || (allowActive && "ACTIVE".equals(currentStatus));
+
+        if ("CANCELLED".equals(currentStatus)) {
+            throw new InvalidBookingStateException("Die Buchung ist bereits storniert.");
+        }
+
+        if (!isAllowedStatus) {
+            throw new InvalidBookingStateException("Buchung kann im Status " + currentStatus +  " nicht storniert werden.");
+        }
+
+        if ("ACTIVE".equals(currentStatus)) {
+            vehicleRepository.findById(booking.getVin()).ifPresent(vehicle -> {
+                if ("RENTED".equals(vehicle.getStatus())) {
+                    vehicle.setStatus("AVAILABLE");
+                    vehicleRepository.save(vehicle);
+                }
+            });
+        }
+
+        booking.setStatus("CANCELLED");
+        return bookingRepository.save(booking);
+    }
 }

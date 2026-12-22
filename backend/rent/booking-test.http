@@ -7,6 +7,25 @@ Content-Type: application/json
   "password": "SichererTestPassword123!"
 }
 
+### Login correct password with different user -> different bookings
+
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "gina@test1.de",
+  "password": "1234"
+}
+
+### Login as employee
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@employee.de",
+  "password": "1234"
+}
+
 
 ### Booking Test
 POST http://localhost:8080/api/bookings
@@ -19,4 +38,65 @@ Authorization: Bearer VDRqE9yFku0r7pEihLYiOntZuSiv9KePzz0a-MdQLUo
   "returnLocationId": 1,
   "pickupTime": "2026-12-14T16:00:00+01:00",
   "returnTime": "2026-12-15T09:30:00+01:00"
+}
+
+### Booking Test
+POST http://localhost:8080/api/bookings
+Content-Type: application/json
+Authorization: Bearer 9Vxm6ad1Hgawf-5lMPEh1GNeouYbZMFQl4kj5sXwtIo
+
+{
+  "vin": "TMBJJ7NE9K0700007",
+  "pickupLocationId": 1,
+  "returnLocationId": 1,
+  "pickupTime": "2027-03-14T16:00:00+01:00",
+  "returnTime": "2027-03-16T09:30:00+01:00"
+}
+
+### Cancel Booking Test (successful)
+POST http://localhost:8080/api/bookings/9/cancel
+Content-Type: application/json
+Authorization: Bearer CbSo9SXE3Dtm632KjSeZs9V95y_xTMnwHl1HAU90Ses
+
+{
+}
+
+### Cancel Booking Test (reject, customer cancelling active booking)
+POST http://localhost:8080/api/bookings/10/cancel
+Content-Type: application/json
+Authorization: Bearer DH7mwCIHaurSI2gW9vfssMQhyA8TxJp8rgNug3IXZ7Q
+
+{
+}
+
+### Cancel Booking Test (reject, booking already cancelled)
+POST http://localhost:8080/api/bookings/11/cancel
+Content-Type: application/json
+Authorization: Bearer DH7mwCIHaurSI2gW9vfssMQhyA8TxJp8rgNug3IXZ7Q
+
+{
+}
+
+### Cancel Booking Test (reject because bookings from different user)
+POST http://localhost:8080/api/bookings/12/cancel
+Content-Type: application/json
+Authorization: Bearer DH7mwCIHaurSI2gW9vfssMQhyA8TxJp8rgNug3IXZ7Q
+
+{
+}
+
+### Cancel Booking as Employee
+POST http://localhost:8080/api/employee/bookings/10/cancel
+Content-Type: application/json
+Authorization: Bearer VRv0xErIHLHFrH_vxhxO9xByMpyHGM1f69--JzSkoQ8
+
+{
+}
+
+### Cancel Booking as Employee with customer token (reject)
+POST http://localhost:8080/api/employee/bookings/10/cancel
+Content-Type: application/json
+Authorization: Bearer rryGPBZ4MgdsZcmQLOMa3s8MesYQw_C_O1Y3Hwq5nHo
+
+{
 }

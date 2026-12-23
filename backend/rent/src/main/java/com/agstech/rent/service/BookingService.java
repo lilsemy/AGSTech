@@ -1,5 +1,6 @@
 package com.agstech.rent.service;
 
+import com.agstech.rent.dto.BookingPreviewRequest;
 import com.agstech.rent.dto.BookingRequest;
 import com.agstech.rent.exception.BookingNotFoundException;
 import com.agstech.rent.exception.ForbiddenBookingException;
@@ -31,30 +32,50 @@ public class BookingService {
 
     @Transactional
     public Booking bookCar(Customer customer, BookingRequest bookingRequest) {
+        Booking newBooking = buildBooking(customer, bookingRequest.vin(), bookingRequest.pickupLocationId(), bookingRequest.returnLocationId(), bookingRequest.pickupTime(), bookingRequest.returnTime());
+        if (bookingRequest.expectedPrice() != null
+                && newBooking.getTotalPrice().compareTo(bookingRequest.expectedPrice()) != 0) {
+            throw new InvalidBookingStateException("Der Preis für die Buchung hat sich geändert. Bitte erneut buchen");
+        }
+        return bookingRepository.save(newBooking);
+    }
+
+    public Booking preview(Customer customer, BookingPreviewRequest bookingRequest) {
+        Booking newBooking = buildBooking(customer, bookingRequest.vin(), bookingRequest.pickupLocationId(), bookingRequest.returnLocationId(), bookingRequest.pickupTime(), bookingRequest.returnTime());
+        return newBooking;
+    }
+
+    public Booking buildBooking(Customer customer,
+                             String vin,
+                             Long pickupLocationId,
+                             Long returnLocationId,
+                             OffsetDateTime pickupTime,
+                             OffsetDateTime returnTime){
+
         //Prüfen, ob VIN in Request vorhanden
-        if (bookingRequest.vin() == null || bookingRequest.vin().isBlank()) {
+        if (vin == null || vin.isBlank()) {
             throw new RuntimeException("VIN darf nicht leer sein.");
         }
         //Prüfen, ob Abhol- und Rückgabezeit angegeben
-        if (bookingRequest.pickupTime() == null || bookingRequest.returnTime() == null) {
+        if (pickupTime == null || returnTime == null) {
             throw new RuntimeException("Abhol- und Rückgabezeit müssen angegeben werden.");
         }
         //Checken, ob Buchung in einem 30Minuten Takt liegt
-        if (!isValidThirtyMinuteStep(bookingRequest.pickupTime())
-                || !isValidThirtyMinuteStep(bookingRequest.returnTime())) {
+        if (!isValidThirtyMinuteStep(pickupTime)
+                || !isValidThirtyMinuteStep(returnTime)) {
             throw new RuntimeException("Abhol- und Rückgabezeit müssen im 30-Minuten Takt sein");
         }
         //Prüfen, ob Rückgabezeit mindestens einen Tag nach der Abholzeit ist -> kürzere Mietzeiten nicht erlaubt!
-        if (bookingRequest.returnTime().isBefore(bookingRequest.pickupTime().plusDays(1))) {
+        if (returnTime.isBefore(pickupTime.plusDays(1))) {
             throw new RuntimeException("Die Rückgabezeit muss mindestens einen Tag nach der Abholzeit liegen.");
         }
         //Booking darf nicht in der Vergangenheit starten -> 5Minuten Puffer für etwaige Latenzprobleme
-        if (bookingRequest.pickupTime().isBefore(OffsetDateTime.now().minusMinutes(5))) {
+        if (pickupTime.isBefore(OffsetDateTime.now().minusMinutes(5))) {
             throw new RuntimeException("Die Abholzeit darf nicht in der Vergangenheit liegen.");
         }
 
         //Vehicle holen
-        Vehicle vehicle = vehicleRepository.findById(bookingRequest.vin())
+        Vehicle vehicle = vehicleRepository.findById(vin)
                 .orElseThrow(() -> new RuntimeException("Fahrzeug wurde nicht gefunden."));
 
         //Checken, ob Fahrzeug wegen Wartung oder Sperrung nicht buchbar ist
@@ -65,14 +86,14 @@ public class BookingService {
         //Checken, ob eine Buchung existiert, die während des neuen Buchungszeitraumes ist
         boolean alreadyBooked = bookingRepository.existsOverlappingBooking(
                 vehicle.getVin(),
-                bookingRequest.pickupTime(),
-                bookingRequest.returnTime()
+                pickupTime,
+                returnTime
         );
         if (alreadyBooked) {
             throw new RuntimeException("Das Fahrzeug ist in diesem Zeitraum bereits gebucht.");
         }
 
-        long totalMinutes = Duration.between(bookingRequest.pickupTime(), bookingRequest.returnTime()).toMinutes();
+        long totalMinutes = Duration.between(pickupTime, returnTime).toMinutes();
         //RentalDays als Integer für die DB -> ungenau
         int rentalDays = (int) Math.ceil(totalMinutes / 1440.0);
         //ExactDays als BigDecimal, damit wir auch mit Nachkommastellen rechnen können und so einen exakten Preis bekommen für z.B. 1,42Tage
@@ -90,20 +111,20 @@ public class BookingService {
         newBooking.setCustomerId(customer.getCustomerId());
         newBooking.setVin(vehicle.getVin());
         newBooking.setPickupLocationId(
-                bookingRequest.pickupLocationId() != null ? bookingRequest.pickupLocationId() : vehicle.getLocationId()
+                pickupLocationId != null ? pickupLocationId : vehicle.getLocationId()
         );
         newBooking.setReturnLocationId(
-                bookingRequest.returnLocationId() != null ? bookingRequest.returnLocationId() : vehicle.getLocationId()
+                returnLocationId != null ? returnLocationId : vehicle.getLocationId()
         );
-        newBooking.setPickupTime(bookingRequest.pickupTime());
-        newBooking.setReturnTime(bookingRequest.returnTime());
+        newBooking.setPickupTime(pickupTime);
+        newBooking.setReturnTime(returnTime);
         newBooking.setDailyPrice(dailyPrice);
         newBooking.setRentalDays(rentalDays);
         newBooking.setBasePrice(basePrice);
         newBooking.setDiscountAmount(discountAmount);
         newBooking.setTotalPrice(totalPrice);
 
-        return bookingRepository.save(newBooking);
+        return newBooking;
     }
 
     /**

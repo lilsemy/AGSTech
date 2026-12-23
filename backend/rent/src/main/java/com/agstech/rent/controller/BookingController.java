@@ -1,5 +1,6 @@
 package com.agstech.rent.controller;
 
+import com.agstech.rent.dto.BookingPreviewRequest;
 import com.agstech.rent.dto.BookingRequest;
 import com.agstech.rent.dto.BookingResponse;
 import com.agstech.rent.exception.BookingNotFoundException;
@@ -37,6 +38,19 @@ public class BookingController {
         try {
             Booking saved = bookingService.bookCar(customer, request);
             return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(saved));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                    "error", e.getMessage()
+            ));
+        }
+    }
+
+    @PostMapping("/preview")
+    public ResponseEntity<?> previewBooking(@AuthenticationPrincipal Customer customer,
+                                            @RequestBody BookingPreviewRequest preview){
+        try {
+            Booking saved = bookingService.preview(customer, preview);
+            return ResponseEntity.ok(toResponse(saved));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                     "error", e.getMessage()

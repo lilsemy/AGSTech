@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:app_frontend/config/api_config.dart';
+import 'package:app_frontend/model/booking.dart';
 import 'package:app_frontend/model/current_user.dart';
 import 'package:app_frontend/model/equipment.dart';
 import 'package:app_frontend/model/vehicle.dart';
 import 'package:app_frontend/service/auth_service.dart';
+import 'package:app_frontend/service/booking_service.dart';
 import 'package:app_frontend/service/equipment_service.dart';
 import 'package:app_frontend/service/token_storage.dart';
 import 'package:app_frontend/service/vehicle_service.dart';
@@ -20,6 +22,7 @@ class MyAppState extends ChangeNotifier {
 
   // Services
   final AuthService _authService = AuthService();
+  final BookingService _bookingService = BookingService();
   final TokenStorage _tokenStorage = TokenStorage();
   final VehicleService _vehicleService = VehicleService();
   final EquipmentService _equipmentService = EquipmentService();
@@ -354,5 +357,41 @@ class MyAppState extends ChangeNotifier {
     } else {
       notifyListeners();
     }
+  }
+
+  Future<Booking> previewBooking(Vehicle vehicle) async {
+    final token = await _tokenStorage.readToken();
+    if (token == null) {
+      throw BookingServiceException('Bitte zuerst einloggen.');
+    }
+    if (_pickupTime == null || _returnTime == null) {
+      throw BookingServiceException('Bitte Abhol- und Rückgabezeit wählen.');
+    }
+    return _bookingService.previewBooking(
+      token: token,
+      vin: vehicle.vin,
+      pickupLocationId: vehicle.locationId,
+      returnLocationId: vehicle.locationId,
+      pickupTime: _pickupTime!,
+      returnTime: _returnTime!,
+    );
+  }
+
+  Future<Booking> confirmBooking(Vehicle vehicle, Booking preview) async {
+    final token = await _tokenStorage.readToken();
+    if (token == null) {
+      throw BookingServiceException('Bitte zuerst einloggen.');
+    }
+    final booking = await _bookingService.createBooking(
+      token: token,
+      vin: vehicle.vin,
+      pickupLocationId: preview.pickupLocationId,
+      returnLocationId: preview.returnLocationId,
+      pickupTime: preview.pickupTime!,
+      returnTime: preview.returnTime!,
+      expectedPrice: preview.totalPrice,
+    );
+    unawaited(loadVehicles());
+    return booking;
   }
 }

@@ -38,7 +38,7 @@ class _BookingSummaryPageState extends State<BookingSummaryPage> {
       AppSnackbar.show(
         context,
         message: 'Buchung erfolgreich bestätigt!',
-        type: SnackBarType.info,
+        type: SnackBarType.success,
       );
       //Auf Bookings Seite weiterleiten und verhindern, dass man zurückgehen kann
       Navigator.of(context).pushNamedAndRemoveUntil(

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:app_frontend/app_state.dart';
-import 'package:app_frontend/customer/booking_summary_page.dart';
 import 'package:app_frontend/model/vehicle.dart';
+import 'package:app_frontend/routes.dart';
 import 'package:app_frontend/styles/app_snackbar.dart';
 import 'package:app_frontend/styles/space_widgets.dart';
 import 'package:app_frontend/widgets/app_scaffold.dart';
@@ -207,14 +207,10 @@ class _VehicleDetailsState extends State<VehicleDetails> {
     try {
       final preview = await appState.previewBooking(vehicle);
       if (!context.mounted) return;
-      await Navigator.push(
+      await Navigator.pushNamed(
         context,
-        MaterialPageRoute<void>(
-          builder: (_) => BookingSummaryPage(
-            vehicle: vehicle,
-            preview: preview,
-          ),
-        ),
+        Routes.bookingSummary,
+        arguments: (vehicle: vehicle, preview: preview),
       );
     } catch (e) {
       if (!context.mounted) return;

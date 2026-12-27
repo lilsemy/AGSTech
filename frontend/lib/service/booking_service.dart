@@ -22,6 +22,25 @@ class BookingService {
     'Authorization': 'Bearer $token',
   };
 
+  Future<List<Booking>> fetchBookings(String token) async {
+    final response = await http.get(
+      Uri.parse(bookingsUri),
+      headers: headers(token),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body) as List<dynamic>;
+      return data
+          .map((e) => Booking.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+
+    throw BookingServiceException(
+      'Buchungen konnten nicht geladen werden (HTTP ${response.statusCode}).',
+      statusCode: response.statusCode,
+    );
+  }
+
   Future<Booking> previewBooking({
     required String token,
     required String vin,
@@ -95,29 +114,29 @@ class BookingService {
     );
   }
 
-  // Future<Booking> cancelBooking({
-  //   required int bookingId,
-  //   required String token,
-  // }) async {
-  //   final cancelBookingUri = Uri.parse('$bookingsUri/$bookingId/cancel');
+  Future<Booking> cancelBooking({
+    required int bookingId,
+    required String token,
+  }) async {
+    final cancelBookingUri = Uri.parse('$bookingsUri/$bookingId/cancel');
 
-  //   final response = await http.post(cancelBookingUri, headers: headers(token));
+    final response = await http.post(cancelBookingUri, headers: headers(token));
 
-  //   final Map<String, dynamic> decodedBody = response.body.isNotEmpty
-  //       ? jsonDecode(response.body)
-  //       : null;
+    final Map<String, dynamic>? decodedBody = response.body.isNotEmpty
+        ? jsonDecode(response.body) as Map<String, dynamic>
+        : null;
 
-  //   if (response.statusCode == 200) {
-  //     return Booking.fromJson(decodedBody);
-  //   }
+    if (response.statusCode == 200) {
+      return Booking.fromJson(decodedBody!);
+    }
 
-  //   final errorMessage =
-  //       (decodedBody['error'] as String?) ??
-  //       'Stornierung fehlgeschlagen (HTTP ${response.statusCode}).';
+    final errorMessage =
+        (decodedBody?['error'] as String?) ??
+        'Stornierung fehlgeschlagen (HTTP ${response.statusCode}).';
 
-  //   throw BookingServiceException(
-  //     errorMessage,
-  //     statusCode: response.statusCode,
-  //   );
-  // }
+    throw BookingServiceException(
+      errorMessage,
+      statusCode: response.statusCode,
+    );
+  }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app_frontend/app_state.dart';
 import 'package:app_frontend/routes.dart';
+import 'package:app_frontend/utils/date_formatter.dart';
 import 'package:app_frontend/widgets/app_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -24,16 +25,6 @@ class _BookingsPageState extends State<BookingsPage> {
         unawaited(context.read<MyAppState>().loadVehicles());
       }
     });
-  }
-
-  String _formatDate(DateTime? dt) {
-    if (dt == null) return '-';
-    final local = dt.toLocal();
-    final d = local.day.toString().padLeft(2, '0');
-    final m = local.month.toString().padLeft(2, '0');
-    final h = local.hour.toString().padLeft(2, '0');
-    final min = local.minute.toString().padLeft(2, '0');
-    return '$d.$m. $h:$min';
   }
 
   @override
@@ -73,7 +64,8 @@ class _BookingsPageState extends State<BookingsPage> {
           return ListTile(
             title: Text(title),
             subtitle: Text(
-              '${_formatDate(booking.pickupTime)} – ${_formatDate(booking.returnTime)} • '
+              '${formatDateTime(booking.pickupTime, includeYear: false)} – '
+              '${formatDateTime(booking.returnTime, includeYear: false)} • '
               '${booking.totalPrice.toStringAsFixed(2)} €',
             ),
             trailing: Chip(

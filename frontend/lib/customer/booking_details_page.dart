@@ -2,6 +2,7 @@ import 'package:app_frontend/app_state.dart';
 import 'package:app_frontend/model/booking.dart';
 import 'package:app_frontend/styles/app_snackbar.dart';
 import 'package:app_frontend/styles/space_widgets.dart';
+import 'package:app_frontend/utils/date_formatter.dart';
 import 'package:app_frontend/widgets/app_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -15,16 +16,6 @@ class BookingDetailsPage extends StatelessWidget {
     required this.booking,
     required this.vehicleTitle,
   });
-
-  String _formatDate(DateTime? dt) {
-    if (dt == null) return '-';
-    final local = dt.toLocal();
-    final d = local.day.toString().padLeft(2, '0');
-    final m = local.month.toString().padLeft(2, '0');
-    final h = local.hour.toString().padLeft(2, '0');
-    final min = local.minute.toString().padLeft(2, '0');
-    return '$d.$m.${local.year} $h:$min';
-  }
 
   Widget _infoRow(String label, String value, {bool bold = false}) {
     final style = bold ? const TextStyle(fontWeight: FontWeight.bold) : null;
@@ -50,7 +41,7 @@ class BookingDetailsPage extends StatelessWidget {
           'Möchtest du diese Buchung wirklich stornieren?\n\n'
           'Fahrzeug: $vehicleTitle\n'
           'Buchung: #${booking.bookingId}\n'
-          'Zeitraum: ${_formatDate(booking.pickupTime)} – ${_formatDate(booking.returnTime)}\n'
+          'Zeitraum: ${formatDateTime(booking.pickupTime)} – ${formatDateTime(booking.returnTime)}\n'
           'Gesamtpreis: ${booking.totalPrice.toStringAsFixed(2)} €',
         ),
         actions: [
@@ -120,8 +111,8 @@ class BookingDetailsPage extends StatelessWidget {
                       children: [
                         _infoRow('Buchung', '#${booking.bookingId ?? '-'}'),
                         _infoRow('Status', booking.status ?? '-'),
-                        _infoRow('Abholung', _formatDate(booking.pickupTime)),
-                        _infoRow('Rückgabe', _formatDate(booking.returnTime)),
+                        _infoRow('Abholung', formatDateTime(booking.pickupTime)),
+                        _infoRow('Rückgabe', formatDateTime(booking.returnTime)),
                         _infoRow('Mietdauer', '${booking.rentalDays} Tag(e)'),
                         const Divider(height: 24),
                         _infoRow(

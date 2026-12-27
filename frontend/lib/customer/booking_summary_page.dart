@@ -4,6 +4,7 @@ import 'package:app_frontend/model/vehicle.dart';
 import 'package:app_frontend/routes.dart';
 import 'package:app_frontend/styles/app_snackbar.dart';
 import 'package:app_frontend/styles/space_widgets.dart';
+import 'package:app_frontend/utils/date_formatter.dart';
 import 'package:app_frontend/widgets/app_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -61,17 +62,6 @@ class _BookingSummaryPageState extends State<BookingSummaryPage> {
 
 
   //Formatieren der Zeitangaben
-  String _formatDateTime(DateTime? dt) {
-    if (dt == null) return '-';
-    final local = dt.toLocal();
-    final day = local.day.toString().padLeft(2, '0');
-    final month = local.month.toString().padLeft(2, '0');
-    final year = local.year;
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$day.$month.$year $hour:$minute';
-  }
-
   Widget _priceRow(String label, String value, {bool bold = false}) {
     final style = bold
         ? Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -124,11 +114,11 @@ class _BookingSummaryPageState extends State<BookingSummaryPage> {
                         SpaceWidgets.medium,
                         _priceRow(
                           'Abholung',
-                          _formatDateTime(preview.pickupTime),
+                          formatDateTime(preview.pickupTime),
                         ),
                         _priceRow(
                           'Rückgabe',
-                          _formatDateTime(preview.returnTime),
+                          formatDateTime(preview.returnTime),
                         ),
                       ],
                     ),

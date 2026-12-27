@@ -40,7 +40,6 @@ class MyAppState extends ChangeNotifier {
   // Bookings state
   List<Booking> _bookings = [];
   bool _isLoadingBookings = false;
-  String? _bookingsError;
 
   // Equipments & filter states
   List<Equipment> _equipments = [];
@@ -150,7 +149,6 @@ class MyAppState extends ChangeNotifier {
   }
 
   bool get isLoadingBookings => _isLoadingBookings;
-  String? get bookingsError => _bookingsError;
 
   List<Equipment> get equipments => List.unmodifiable(_equipments);
   bool get isLoadingEquipments => _isLoadingEquipments;
@@ -230,7 +228,6 @@ class MyAppState extends ChangeNotifier {
     _vehiclesError = null;
     _equipmentsError = null;
     _bookings = [];
-    _bookingsError = null;
     _isLoadingBookings = false;
     _selectedEquipmentIds.clear();
     _maxPrice = null;
@@ -430,7 +427,6 @@ class MyAppState extends ChangeNotifier {
 
   Future<void> loadBookings() async {
     _isLoadingBookings = true;
-    _bookingsError = null;
     notifyListeners();
 
     try {
@@ -441,7 +437,6 @@ class MyAppState extends ChangeNotifier {
       }
       _bookings = await _bookingService.fetchBookings(token);
     } catch (e) {
-      _bookingsError = e.toString();
       debugPrint('Error loading bookings: $e');
     } finally {
       _isLoadingBookings = false;

@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -24,6 +25,15 @@ public class BookingController {
 
     public BookingController(BookingService bookingService) {
         this.bookingService = bookingService;
+    }
+
+    @GetMapping
+    public ResponseEntity<List<BookingResponse>> getMyBookings(@AuthenticationPrincipal Customer customer) {
+        List<BookingResponse> bookings = bookingService.getBookingsForCustomer(customer)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+        return ResponseEntity.ok(bookings);
     }
 
     /**

@@ -236,4 +236,8 @@ public class BookingService {
         booking.setStatus("CANCELLED");
         return bookingRepository.save(booking);
     }
+
+    public List<Booking> getBookingsForCustomer(Customer customer) {
+        return bookingRepository.findByCustomerIdOrderByBookingDateDesc(customer.getCustomerId());
+    }
 }

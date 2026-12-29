@@ -1,7 +1,7 @@
-package com.agstech.rent.dto; // NEW
+package com.agstech.rent.dto;
 
-import java.math.BigDecimal; // NEW
-import java.time.OffsetDateTime; // NEW
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 
 public record BookingResponse(Long bookingId,
                               String vin,

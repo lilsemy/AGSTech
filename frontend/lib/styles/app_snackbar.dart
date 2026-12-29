@@ -1,7 +1,7 @@
 import 'package:app_frontend/styles/app_themes.dart';
 import 'package:flutter/material.dart';
 
-enum SnackBarType { error, warning, info }
+enum SnackBarType { error, warning, info, success }
 
 class AppSnackbar {
   static void show(
@@ -13,6 +13,7 @@ class AppSnackbar {
       SnackBarType.error: AppColors.red,
       SnackBarType.warning: AppColors.copper,
       SnackBarType.info: AppColors.navy,
+      SnackBarType.success: AppColors.sageDark
     };
 
     ScaffoldMessenger.of(context).showSnackBar(

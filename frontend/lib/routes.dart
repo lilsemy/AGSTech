@@ -5,5 +5,7 @@ class Routes {
   static const vehicles = '/vehicles';
   static const vehicleDetails = '/vehicle-details';
   static const bookings = '/bookings';
+  static const bookingDetails = '/booking-details';
+  static const bookingSummary = '/booking-summary';
   static const profile = '/profile';
 }

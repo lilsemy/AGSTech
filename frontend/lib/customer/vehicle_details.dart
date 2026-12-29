@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:app_frontend/app_state.dart';
+import 'package:app_frontend/model/vehicle.dart';
+import 'package:app_frontend/routes.dart';
 import 'package:app_frontend/styles/app_snackbar.dart';
 import 'package:app_frontend/styles/space_widgets.dart';
 import 'package:app_frontend/widgets/app_scaffold.dart';
@@ -17,6 +19,8 @@ class VehicleDetails extends StatefulWidget {
 }
 
 class _VehicleDetailsState extends State<VehicleDetails> {
+  bool _isLoadingPreview = false;
+
   @override
   void initState() {
     super.initState();
@@ -127,10 +131,18 @@ class _VehicleDetailsState extends State<VehicleDetails> {
             Text('Basispreis pro Tag: €${vehicle.dailyPrice}'),
             SpaceWidgets.medium,
             FilledButton(
-              onPressed: () {
-                bookVehicle(context, vehicle);
-              },
-              child: const Text('Buchen'),
+              onPressed: _isLoadingPreview
+                  ? null
+                  : () {
+                      unawaited(bookVehicle(context, vehicle));
+                    },
+              child: _isLoadingPreview
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Buchen'),
             ),
           ],
         ),
@@ -178,12 +190,40 @@ class _VehicleDetailsState extends State<VehicleDetails> {
     );
   }
 
-  void bookVehicle(BuildContext context, dynamic vehicle) {
-    AppSnackbar.show(
-      context,
-      message: 'Auto erfolgreich gebucht',
-      type: SnackBarType.info,
-    );
+  Future<void> bookVehicle(BuildContext context, Vehicle vehicle) async {
+    final appState = context.read<MyAppState>();
+
+    if (appState.pickupTime == null || appState.returnTime == null) {
+      AppSnackbar.show(
+        context,
+        message:
+            'Bitte wähle zuerst Abhol- und Rückgabezeit in der Fahrzeugsuche.',
+        type: SnackBarType.info,
+      );
+      return;
+    }
+
+    setState(() => _isLoadingPreview = true);
+    try {
+      final preview = await appState.previewBooking(vehicle);
+      if (!context.mounted) return;
+      await Navigator.pushNamed(
+        context,
+        Routes.bookingSummary,
+        arguments: (vehicle: vehicle, preview: preview),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      AppSnackbar.show(
+        context,
+        message: e.toString(),
+        type: SnackBarType.error,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingPreview = false);
+      }
+    }
   }
 
   @override

@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:app_frontend/app_state.dart';
 import 'package:app_frontend/routes.dart';
+import 'package:app_frontend/utils/date_formatter.dart';
 import 'package:app_frontend/widgets/app_scaffold.dart';
+import 'package:app_frontend/styles/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -51,7 +53,7 @@ class _VehiclesPageState extends State<VehiclesPage> {
                   : [
                       if (appState.pickupTime != null &&
                           appState.returnTime != null)
-                        '${_formatDateTime(appState.pickupTime!)} – ${_formatDateTime(appState.returnTime!)}',
+                        '${formatDateTime(appState.pickupTime, includeYear: false)} – ${formatDateTime(appState.returnTime, includeYear: false)}',
                       if (appState.selectedEquipmentIds.isNotEmpty)
                         '${appState.selectedEquipmentIds.length} Equipments ausgewählt',
                       if (appState.selectedTransmissions.isNotEmpty)
@@ -82,7 +84,10 @@ class _VehiclesPageState extends State<VehiclesPage> {
                               label: Text(
                                 appState.pickupTime == null
                                     ? 'Abholung'
-                                    : _formatDateTime(appState.pickupTime!),
+                                    : formatDateTime(
+                                        appState.pickupTime,
+                                        includeYear: false,
+                                      ),
                               ),
                             ),
                           ),
@@ -94,7 +99,10 @@ class _VehiclesPageState extends State<VehiclesPage> {
                               label: Text(
                                 appState.returnTime == null
                                     ? 'Rückgabe'
-                                    : _formatDateTime(appState.returnTime!),
+                                    : formatDateTime(
+                                        appState.returnTime,
+                                        includeYear: false,
+                                      ),
                               ),
                             ),
                           ),
@@ -296,10 +304,10 @@ class _VehiclesPageState extends State<VehiclesPage> {
     if (isReturn &&
         appState.pickupTime != null &&
         !picked.isAfter(appState.pickupTime!)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Rückgabe muss nach der Abholung liegen.'),
-        ),
+      AppSnackbar.show(
+        context,
+        message: 'Rückgabe muss nach der Abholung liegen.',
+        type: SnackBarType.error,
       );
       return;
     }
@@ -309,14 +317,5 @@ class _VehiclesPageState extends State<VehiclesPage> {
     } else {
       appState.setPickupTime(picked);
     }
-  }
-
-  //Hilfsfunktion, um Datumsausgabe schicker zu machen (DateTime wird auf String gewandelt und solange mit 0en aufgefüllt, bis es 2Zeichen sind)
-  String _formatDateTime(DateTime dt) {
-    final day = dt.day.toString().padLeft(2, '0');
-    final month = dt.month.toString().padLeft(2, '0');
-    final hour = dt.hour.toString().padLeft(2, '0');
-    final minute = dt.minute.toString().padLeft(2, '0');
-    return '$day.$month. $hour:$minute';
   }
 }

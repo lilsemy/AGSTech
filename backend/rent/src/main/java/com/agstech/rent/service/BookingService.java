@@ -1,6 +1,8 @@
 package com.agstech.rent.service;
 
 import com.agstech.rent.dto.BookingRequest;
+import com.agstech.rent.event.BookingCancelledEvent;
+import com.agstech.rent.event.BookingCreatedEvent;
 import com.agstech.rent.exception.BookingNotFoundException;
 import com.agstech.rent.exception.ForbiddenBookingException;
 import com.agstech.rent.exception.InvalidBookingStateException;
@@ -9,6 +11,7 @@ import com.agstech.rent.model.Customer;
 import com.agstech.rent.model.Vehicle;
 import com.agstech.rent.repository.BookingRepository;
 import com.agstech.rent.repository.VehicleRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,10 +26,13 @@ import java.util.concurrent.TimeUnit;
 public class BookingService {
     private final BookingRepository bookingRepository;
     private final VehicleRepository vehicleRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public BookingService(BookingRepository bookingRepository, VehicleRepository vehicleRepository) {
+    public BookingService(BookingRepository bookingRepository, VehicleRepository vehicleRepository,
+                          ApplicationEventPublisher eventPublisher) {
         this.bookingRepository = bookingRepository;
         this.vehicleRepository = vehicleRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -103,7 +109,9 @@ public class BookingService {
         newBooking.setDiscountAmount(discountAmount);
         newBooking.setTotalPrice(totalPrice);
 
-        return bookingRepository.save(newBooking);
+        Booking saved = bookingRepository.save(newBooking);
+        eventPublisher.publishEvent(new BookingCreatedEvent(saved.getBookingId()));
+        return saved;
     }
 
     /**
@@ -178,13 +186,17 @@ public class BookingService {
             }
         }
 
-        return applyCancellation(booking, false);
+        Booking cancelled = applyCancellation(booking, false);
+        eventPublisher.publishEvent(new BookingCancelledEvent(cancelled.getBookingId(), false));
+        return cancelled;
     }
 
     @Transactional
     public Booking cancelBookingAsEmployee(Long bookingId) {
         Booking booking = findBookingOrThrow(bookingId);
-        return applyCancellation(booking, true);
+        Booking cancelled = applyCancellation(booking, true);
+        eventPublisher.publishEvent(new BookingCancelledEvent(cancelled.getBookingId(), true));
+        return cancelled;
     }
 
     private Booking findBookingOrThrow(Long bookingId) {

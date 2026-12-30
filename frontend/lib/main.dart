@@ -15,7 +15,7 @@ import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 
 void main() {
-  debugPaintSizeEnabled = true;
+  debugPaintSizeEnabled = false;;
   runApp(const MyApp());
 }
 

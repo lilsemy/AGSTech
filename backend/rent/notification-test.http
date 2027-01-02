@@ -18,8 +18,8 @@ Authorization: Bearer {{token}}
   "vin": "WV2ZZZ7HZMH000010",
   "pickupLocationId": 1,
   "returnLocationId": 1,
-  "pickupTime": "2027-02-10T10:00:00+01:00",
-  "returnTime": "2027-02-12T10:00:00+01:00"
+  "pickupTime": "2027-01-05T15:00:00+01:00",
+  "returnTime": "2027-01-06T15:00:00+01:00"
 }
 
 > {% client.global.set("bookingId", response.body.bookingId); %}
@@ -46,3 +46,12 @@ Authorization: Bearer {{token}}
 
 ### 8. Without token -> 401 NOT_LOGGED_IN
 GET http://localhost:8080/api/notifications
+
+### 9. Pickup reminder (job runs every 5 min)
+# a) Book a free vehicle with pickup in less than 24 h (on a 30-min step) -> only BOOKING_CONFIRMED, the reminder is skipped
+#    because the booking was made less than 24 h before pickup.
+# b) Pretend it was booked earlier, in the Supabase SQL editor:
+#      update booking set bookingdate = now() - interval '2 days' where bookingid = <id from a>;
+# c) Within 5 minutes, GET /api/notifications shows one PICKUP_REMINDER. It never appears a second time.
+GET http://localhost:8080/api/notifications
+Authorization: Bearer {{token}}

@@ -7,5 +7,6 @@ package com.agstech.rent.model;
 public enum NotificationType {
     BOOKING_CONFIRMED,
     BOOKING_CANCELLED_BY_CUSTOMER,
-    BOOKING_CANCELLED_BY_EMPLOYEE
+    BOOKING_CANCELLED_BY_EMPLOYEE,
+    PICKUP_REMINDER
 }

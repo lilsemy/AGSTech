@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app_frontend/config/api_config.dart';
+import 'package:app_frontend/model/app_notification.dart';
 import 'package:app_frontend/model/booking.dart';
 import 'package:app_frontend/model/current_user.dart';
 import 'package:app_frontend/model/equipment.dart';
@@ -8,6 +9,7 @@ import 'package:app_frontend/model/vehicle.dart';
 import 'package:app_frontend/service/auth_service.dart';
 import 'package:app_frontend/service/booking_service.dart';
 import 'package:app_frontend/service/equipment_service.dart';
+import 'package:app_frontend/service/notification_service.dart';
 import 'package:app_frontend/service/token_storage.dart';
 import 'package:app_frontend/service/vehicle_service.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +28,7 @@ class MyAppState extends ChangeNotifier {
   final TokenStorage _tokenStorage = TokenStorage();
   final VehicleService _vehicleService = VehicleService();
   final EquipmentService _equipmentService = EquipmentService();
+  final NotificationService _notificationService = NotificationService();
 
   // Vehicle list state
   List<Vehicle> _vehicles = [];
@@ -40,6 +43,12 @@ class MyAppState extends ChangeNotifier {
   // Bookings state
   List<Booking> _bookings = [];
   bool _isLoadingBookings = false;
+
+  // Notifications state (customers only)
+  List<AppNotification> _notifications = [];
+  bool _isLoadingNotifications = false;
+  String? _notificationsError;
+  int _unreadNotificationCount = 0;
 
   // Equipments & filter states
   List<Equipment> _equipments = [];
@@ -150,6 +159,11 @@ class MyAppState extends ChangeNotifier {
 
   bool get isLoadingBookings => _isLoadingBookings;
 
+  List<AppNotification> get notifications => List.unmodifiable(_notifications);
+  bool get isLoadingNotifications => _isLoadingNotifications;
+  String? get notificationsError => _notificationsError;
+  int get unreadNotificationCount => _unreadNotificationCount;
+
   List<Equipment> get equipments => List.unmodifiable(_equipments);
   bool get isLoadingEquipments => _isLoadingEquipments;
   String? get equipmentsError => _equipmentsError;
@@ -229,6 +243,10 @@ class MyAppState extends ChangeNotifier {
     _equipmentsError = null;
     _bookings = [];
     _isLoadingBookings = false;
+    _notifications = [];
+    _isLoadingNotifications = false;
+    _notificationsError = null;
+    _unreadNotificationCount = 0;
     _selectedEquipmentIds.clear();
     _maxPrice = null;
     _selectedTransmissions.clear();
@@ -422,6 +440,7 @@ class MyAppState extends ChangeNotifier {
       expectedPrice: preview.totalPrice,
     );
     unawaited(loadVehicles());
+    unawaited(refreshUnreadNotificationCount()); // booking confirmation
     return booking;
   }
 
@@ -452,5 +471,127 @@ class MyAppState extends ChangeNotifier {
     await _bookingService.cancelBooking(bookingId: bookingId, token: token);
     unawaited(loadBookings());
     unawaited(loadVehicles());
+    unawaited(refreshUnreadNotificationCount()); // cancellation notice
+  }
+
+  // --- Notification Methods (customers only) ---
+  // On 401 the session has expired: the user is logged out (token deleted).
+  // Screens check isLoggedIn afterwards and show the login screen.
+
+  /// Loads all notifications, newest first.
+  Future<void> loadNotifications() async {
+    if (!_isLoggedIn || _isEmployee) return;
+    _isLoadingNotifications = true;
+    _notificationsError = null;
+    notifyListeners();
+
+    try {
+      final token = await _tokenStorage.readToken();
+      if (token == null) {
+        _notifications = [];
+        return;
+      }
+      _notifications = await _notificationService.fetchNotifications(token);
+      _unreadNotificationCount = _notifications.where((n) => !n.isRead).length;
+    } on NotificationServiceException catch (e) {
+      if (e.statusCode == 401) {
+        logout();
+        return;
+      }
+      _notificationsError = e.message;
+    } catch (e) {
+      debugPrint('Error loading notifications: ${e.runtimeType}');
+      _notificationsError = 'Benachrichtigungen konnten nicht geladen werden.';
+    } finally {
+      _isLoadingNotifications = false;
+      notifyListeners();
+    }
+  }
+
+  /// Updates only the unread count (for the bell badge). Errors are ignored,
+  /// the badge just keeps its old number.
+  Future<void> refreshUnreadNotificationCount() async {
+    if (!_isLoggedIn || _isEmployee) return;
+    try {
+      final token = await _tokenStorage.readToken();
+      if (token == null) return;
+      _unreadNotificationCount = await _notificationService.fetchUnreadCount(
+        token,
+      );
+      notifyListeners();
+    } on NotificationServiceException catch (e) {
+      if (e.statusCode == 401) logout();
+    } catch (e) {
+      debugPrint('Error loading unread count: ${e.runtimeType}');
+    }
+  }
+
+  /// Marks one notification as read. Throws [NotificationServiceException]
+  /// if the backend refuses (except 401, which logs out).
+  Future<void> markNotificationAsRead(AppNotification notification) async {
+    if (notification.isRead) return;
+    final token = await _tokenStorage.readToken();
+    if (token == null) return;
+    try {
+      final updated = await _notificationService.markAsRead(
+        token: token,
+        notificationId: notification.notificationId,
+      );
+      _notifications = [
+        for (final n in _notifications)
+          n.notificationId == updated.notificationId ? updated : n,
+      ];
+      _unreadNotificationCount = _notifications.where((n) => !n.isRead).length;
+      notifyListeners();
+    } on NotificationServiceException catch (e) {
+      if (e.statusCode == 401) {
+        logout();
+        return;
+      }
+      rethrow;
+    }
+  }
+
+  /// Finds a booking of the logged-in customer plus its vehicle name, to open
+  /// the booking details from a notification. Reloads the bookings first, so
+  /// the status is current. Returns null if the booking isn't found.
+  Future<({Booking booking, String vehicleTitle})?> findBookingWithTitle(
+    int bookingId,
+  ) async {
+    await loadBookings();
+    final booking = _bookings
+        .where((b) => b.bookingId == bookingId)
+        .firstOrNull;
+    if (booking == null) return null;
+
+    // The vehicle list may be filtered, so ask the backend if it's not there.
+    var vehicle = _vehicles.where((v) => v.vin == booking.vin).firstOrNull;
+    if (vehicle == null) {
+      try {
+        vehicle = await _vehicleService.fetchVehicleByVin(booking.vin);
+      } catch (e) {
+        debugPrint('Error loading vehicle for booking: ${e.runtimeType}');
+      }
+    }
+    final title = vehicle != null
+        ? '${vehicle.brand} ${vehicle.model}'
+        : booking.vin;
+    return (booking: booking, vehicleTitle: title);
+  }
+
+  /// Marks all notifications as read, then reloads the list.
+  Future<void> markAllNotificationsAsRead() async {
+    final token = await _tokenStorage.readToken();
+    if (token == null) return;
+    try {
+      await _notificationService.markAllAsRead(token);
+    } on NotificationServiceException catch (e) {
+      if (e.statusCode == 401) {
+        logout();
+        return;
+      }
+      rethrow;
+    }
+    await loadNotifications();
   }
 }

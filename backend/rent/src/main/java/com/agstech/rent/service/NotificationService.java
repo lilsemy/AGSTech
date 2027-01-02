@@ -67,6 +67,7 @@ public class NotificationService {
             case BOOKING_CONFIRMED -> "Buchung bestätigt";
             case BOOKING_CANCELLED_BY_CUSTOMER -> "Buchung storniert";
             case BOOKING_CANCELLED_BY_EMPLOYEE -> "Buchung von uns storniert";
+            case PICKUP_REMINDER -> "Erinnerung an deine Abholung";
         };
     }
 
@@ -80,6 +81,8 @@ public class NotificationService {
                     "Du hast deine Buchung #" + booking.getBookingId() + " für " + vehicle + " (Abholung am " + pickup + ") storniert.";
             case BOOKING_CANCELLED_BY_EMPLOYEE ->
                     "Deine Buchung #" + booking.getBookingId() + " für " + vehicle + " (Abholung am " + pickup + ") wurde von unserem Team storniert. Bei Fragen melde dich gerne bei uns.";
+            case PICKUP_REMINDER ->
+                    "Deine Buchung #" + booking.getBookingId() + " für " + vehicle + " beginnt bald: Abholung am " + pickup + ". Bitte denk an deinen Führerschein.";
         };
     }
 

@@ -8,4 +8,5 @@ class Routes {
   static const bookingDetails = '/booking-details';
   static const bookingSummary = '/booking-summary';
   static const profile = '/profile';
+  static const notifications = '/notifications';
 }

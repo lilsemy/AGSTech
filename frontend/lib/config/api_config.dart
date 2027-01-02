@@ -8,4 +8,5 @@ class ApiConfig {
   static const String vehiclesUrl = '$baseUrl/vehicles';
   static const String equipmentsUrl = '$baseUrl/equipments';
   static const String bookingsUrl = '$baseUrl/bookings';
+  static const String notificationsUrl = '$baseUrl/notifications';
 }

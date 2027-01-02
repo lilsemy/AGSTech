@@ -2,6 +2,8 @@ package com.agstech.rent.service;
 
 import com.agstech.rent.dto.BookingPreviewRequest;
 import com.agstech.rent.dto.BookingRequest;
+import com.agstech.rent.event.BookingCancelledEvent;
+import com.agstech.rent.event.BookingCreatedEvent;
 import com.agstech.rent.exception.BookingNotFoundException;
 import com.agstech.rent.exception.ForbiddenBookingException;
 import com.agstech.rent.exception.InvalidBookingStateException;
@@ -10,6 +12,7 @@ import com.agstech.rent.model.Customer;
 import com.agstech.rent.model.Vehicle;
 import com.agstech.rent.repository.BookingRepository;
 import com.agstech.rent.repository.VehicleRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,10 +27,13 @@ import java.util.concurrent.TimeUnit;
 public class BookingService {
     private final BookingRepository bookingRepository;
     private final VehicleRepository vehicleRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public BookingService(BookingRepository bookingRepository, VehicleRepository vehicleRepository) {
+    public BookingService(BookingRepository bookingRepository, VehicleRepository vehicleRepository,
+                          ApplicationEventPublisher eventPublisher) {
         this.bookingRepository = bookingRepository;
         this.vehicleRepository = vehicleRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -37,7 +43,9 @@ public class BookingService {
                 && newBooking.getTotalPrice().compareTo(bookingRequest.expectedPrice()) != 0) {
             throw new InvalidBookingStateException("Der Preis für die Buchung hat sich geändert. Bitte erneut buchen");
         }
-        return bookingRepository.save(newBooking);
+        Booking saved = bookingRepository.save(newBooking);
+        eventPublisher.publishEvent(new BookingCreatedEvent(saved.getBookingId()));
+        return saved;
     }
 
     public Booking preview(Customer customer, BookingPreviewRequest bookingRequest) {
@@ -234,7 +242,10 @@ public class BookingService {
         }
 
         booking.setStatus("CANCELLED");
-        return bookingRepository.save(booking);
+        Booking cancelled = bookingRepository.save(booking);
+        // allowActive is true only for the employee path, so it doubles as "cancelled by employee"
+        eventPublisher.publishEvent(new BookingCancelledEvent(cancelled.getBookingId(), allowActive));
+        return cancelled;
     }
 
     public List<Booking> getBookingsForCustomer(Customer customer) {

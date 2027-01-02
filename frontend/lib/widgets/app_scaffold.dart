@@ -1,5 +1,6 @@
 import 'package:app_frontend/app_state.dart';
 import 'package:app_frontend/routes.dart';
+import 'package:app_frontend/widgets/notification_bell.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -83,6 +84,7 @@ class AppScaffold extends StatelessWidget {
             : logo,
         actions: isWideScreen
             ? [
+                const NotificationBell(),
                 PopupMenuButton<String>(
                   tooltip: 'Account',
                   icon: const Icon(Icons.account_circle),
@@ -104,6 +106,7 @@ class AppScaffold extends StatelessWidget {
                 const SizedBox(width: 8),
               ]
             : [
+                const NotificationBell(),
                 Builder(
                   builder: (context) => IconButton(
                     icon: const Icon(Icons.menu),
